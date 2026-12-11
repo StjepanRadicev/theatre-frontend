@@ -1,6 +1,7 @@
 import { data, Navigate } from "react-router-dom";
 import api from "../../api/api";
 import toast from "react-hot-toast";
+import { createAsyncThunk } from "@reduxjs/toolkit";
 
 
 
@@ -40,7 +41,7 @@ export const fetchPerformances = (queryString) => async (dispatch) => {
             dispatch({ type: "IS_SUCCESS" });
             return;
         } catch (error) {
-            console.log(`Pokušaj ${attempt} neuspješan`, error);
+            
 
             const canRetry = isServerWakingError(error) && attempt < MAX_RETRIES;
             if (canRetry) {
@@ -105,7 +106,7 @@ export const fetchCategories = (queryString) => async (dispatch) => {
         });
         dispatch({ type: "IS_ERROR" });
     } catch (error) {
-        console.log(error);
+        
         dispatch({ type: "IS_ERROR",
                     payload: error?.response?.data?.message || "Neuspjeh dohvata Kategorija",
 
@@ -117,53 +118,41 @@ export const fetchCategories = (queryString) => async (dispatch) => {
 export const addToCart = (data, qty = 1, toast) =>
     (dispatch, getState) => {
 
-        // console.log(getState());
-        // // Find the performances
-        // const { seats } = getState().seats;
-        // const getSeats = seats.find(
-        //     (item) => item.performanceSeatId === data.performanceSeatId
-        // );
+        if (getState().carts.isCartLocked) {
+            toast.error("Košarica je zaključana tijekom naplate.");
+            return;
+        }
 
-        // // Check for stocks
-        // const isAvailable = getSeats.status == "AVAILABLE";
+        dispatch({
+            type: "ADD_CART",
+            payload: {
+                id: data.performanceSeatId,
+                performanceSeatId: data.performanceSeatId,
+                performanceId: data.performanceId,
+                section: data.section,
+                rowLabel: data.rowLabel,
+                seatNumber: data.seatNumber,
+                price: data.price,
+                status: data.status,
+                performanceName: data.performanceName,
+                hallName: data.hallName,
+                quantity: 1,
+                image: data.image,
+                time: data.time,
+            },
+        });
 
-        // // if in stock -> add
-        // if (isAvailable) {
-        //     dispatch({ type: "ADD_CART", payload: {...data, quantity: 1 }});
-        //     localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-        // } else {
-        //     // if not -> error
+        toast.success(`${data.rowLabel} ${data.seatNumber} dodano u košaricu`);
 
-        // }
-
-
-  dispatch({
-    type: "ADD_CART",
-    payload: {
-      id: data.performanceSeatId,
-      performanceSeatId: data.performanceSeatId,
-      section: data.section,
-      rowLabel: data.rowLabel,
-      seatNumber: data.seatNumber,
-      price: data.price,
-      status: data.status,
-      performanceName: data?.performanceName,
-      quantity: 1,
-      image: data?.image,
-      time: data?.time,
-    },
-  });
+        localStorage.setItem(
+            "cartItems",
+            JSON.stringify(getState().carts.cart)
+        );
+    };
 
 
-  toast.success(`${data?.rowLabel} ${data?.seatNumber} dodano u košaricu`);
 
-  localStorage.setItem(
-    "cartItems",
-    JSON.stringify(getState().carts.cart)
-  );
 
-  
-};
 
 export const removeFromCart = (data, toast) => (dispatch, getState) => {
     dispatch({type: "REMOVE_CART", payload: data});
@@ -187,7 +176,7 @@ export const authenticateSignInUser
         );
         navigate("/");
     } catch (error) {
-        console.log(error);
+        
         toast.error(error?.response?.data?.message || "Interna pogreška poslužitelja",
              { duration: 6000 }
         ); 
@@ -219,7 +208,7 @@ export const registerNewUser
         });
 
     } catch (error) {
-        console.log(error);
+        
 
         const backendErrors = error?.response?.data?.errors;
 
@@ -289,7 +278,7 @@ export const addUpdateUserAddress =
         toast.success("Address saved successfully");
         dispatch({ type:"IS_SUCCESS"});
     } catch (error) {
-        console.log(error);
+        
         toast.error(error?.response?.data?.message || "Interna pogreška poslužitelja"); 
         dispatch({ type: "IS_ERROR", payload: null });
 
@@ -309,7 +298,7 @@ export const deleteUserAddress = (toast, addressId, setOpenDeleteModal) => async
         dispatch(clearCheckoutAddress());
         toast.success("Adresa je dodana uspješno");
     } catch (error) {
-        console.log(error);
+        
         dispatch({ type: "IS_ERROR",
                     //payload: error?.response?.data?.message || "Greška prilikom brisanja adrese",
 
@@ -338,7 +327,7 @@ export const getUserAddresses = (queryString) => async (dispatch, getState) => {
         dispatch({ type: "USER_ADDRESS", payload: data});
         dispatch({ type: "IS_SUCCESS" });
     } catch (error) {
-        console.log(error);
+        
         dispatch({ type: "IS_ERROR",
                     payload: error?.response?.data?.message || "Failed to fetch user's address",
 
@@ -375,7 +364,7 @@ export const createUserCart = (sendCartItems) => async (dispatch, getState) => {
         return true;
 
     } catch (error) {
-        console.log(error);
+        
 
         dispatch({ type: "UNLOCK_CART" });
         
@@ -427,7 +416,7 @@ export const getUserCart = () => async (dispatch, getState) => {
 
 
     } catch (error) {
-        console.log(error);
+        
         dispatch({ type: "IS_ERROR",
                     payload: error?.response?.data?.message || "Nije uspio dohvat stavki iz košarice",
 
@@ -452,7 +441,7 @@ export const createStripePaymentSecret
         localStorage.setItem("client-secret", JSON.stringify(data));
         dispatch({ type: "IS_SUCCESS" });
     } catch (error) {
-        console.log(error);
+        
         toast.error(error?.response?.data?.message || "Failed to create client secret"); 
     } 
 }
@@ -480,13 +469,13 @@ export const stripePaymentConfirmation =
         dispatch({ type: "REMOVE_CLIENT_SECRET_ADDRESS" });
         dispatch({ type: "CLEAR_CART" });
 
-        toast.success("Order Accepted");
+        //toast.success("Order Accepted");
         return true;
 
     } catch (error) {
         setErrorMessage(
             error?.response?.data?.message ||
-            "Payment could not be completed. Please contact support if your card was charged."
+            "Plaćanje nije moglo biti dovršeno. Molimo kontaktirajte korisničku podršku ako je vaša kartica terećena."
         );
         return false;
 
@@ -496,57 +485,6 @@ export const stripePaymentConfirmation =
 };
 
 
-
-
-
-// export const stripePaymentConfirmation
-//  = (sendData, setErrorMessage, setLoading, toast) => async (dispatch, getState) => {
-
-//     try {
-        
-//         const  response = await api.post("/order/users/payments/online", sendData);
-//         console.log(response);
-
-//         if (response.data) {
-//             console.log("IN if");
-//             localStorage.removeItem("CHECKOUT_ADDRESS");
-//             localStorage.removeItem("cartItems");
-//             localStorage.removeItem("client-secret");
-//             dispatch({ type: "REMOVE_CLIENT_SECRET_ADDRESS"});
-//             dispatch({ type: "CLEAR_CART"});
-//             toast.success("Order Accepted");
-//         } else {
-//             setErrorMessage("Payment Failed, Please try again");
-//         }
-//     } catch (error) {
-//         setErrorMessage("Payment Failed, Please try again");
-//     }
-// }
-
-
-// export const cancelCheckout = () => async (dispatch) => {
-//     try {
-//         dispatch({ type: "IS_FETCHING" });
-
-//         await api.delete("/cart/clear");
-
-//         dispatch({ type: "CLEAR_CART" });
-//         localStorage.removeItem("cartItems");
-
-//         dispatch({ type: "IS_SUCCESS" });
-
-//         return true;
-//     } catch (error) {
-//         dispatch({
-//             type: "IS_ERROR",
-//             payload:
-//                 error?.response?.data?.message ||
-//                 "Failed to cancel checkout"
-//         });
-
-//         return false;
-//     }
-// };
 
 
 
@@ -682,9 +620,9 @@ export const getOrdersForDashboard = (queryString) => async (dispatch) => {
         });
         dispatch({ type: "IS_SUCCESS" });
     } catch (error) {
-        console.log(error);
+        
         dispatch({ type: "IS_ERROR",
-                    payload: error?.response?.data?.message || "Failed to fetch orders data",
+                    payload: error?.response?.data?.message || "Dohvat kupnji nije uspio.",
 
          });
     }
@@ -711,7 +649,7 @@ export const getOrdersByUserId = (userId, queryString) => async (dispatch) => {
         dispatch({ type: "IS_SUCCESS" });
 
     } catch (error) {
-        console.log(error);
+        
 
         dispatch({
             type: "IS_ERROR",
@@ -745,7 +683,7 @@ export const dashboardPerformancesAction = (queryString) => async (dispatch) => 
     } catch (error) {
         console.log(error);
         dispatch({ type: "IS_ERROR",
-                    payload: error?.response?.data?.message || "Nije uspjelo dohvačanje Izvedbi",
+                    payload: error?.response?.data?.message || "Dohvat izvedbi nije uspio.",
 
          });
     }
@@ -827,7 +765,9 @@ export const updatePerformanceFromDashboard =
                 error.response?.data?.description ||
                 "Greška pri ažuriranju izvedbe";
 
-            toast.error(errorMessage);
+            toast.error(errorMessage,
+                { duration: 10000 }
+            );
 
         } finally {
             setLoader(false);
@@ -890,17 +830,45 @@ export const addPerformanceFromDashboard =
 
             await dispatch(dashboardPerformancesAction(queryString));
 
-        } catch (error) {
+        }
+        catch (error) {
+            console.error("Greška prilikom učitavanja fotografije:", error);
+
             toast.error(
-                error?.response?.data?.description ||
-                "Greška prilikom dodavanja."
+                error?.response?.data?.message ||
+                "Greška prilikom dodavanja fotografije."
+            );
+        } finally {
+                    setLoader(false);
+                }
+    };
+
+
+    export const deletePerformanceImageFromDashboard =
+    (performanceId, toast, setLoader, setOpen, queryString) => async (dispatch) => {
+
+        try {
+            setLoader(true);
+
+            await api.delete(`/performances/${performanceId}/image`);
+
+            toast.success("Fotografija je uspješno obrisana.");
+
+            await dispatch(dashboardPerformancesAction(queryString));
+
+            setOpen(false);
+
+        } catch (error) {
+            console.error("Greška prilikom brisanja fotografije:", error);
+
+            toast.error(
+                error?.response?.data?.message ||
+                "Greška prilikom brisanja fotografije."
             );
         } finally {
             setLoader(false);
         }
     };
-
-
 
 
 
@@ -925,7 +893,7 @@ export const addShowFromDashboard =
             dispatch(fetchAllShows(queryString));
 
         } catch (error) {
-            console.error(error);
+            
             toast.error(
                 error?.response?.data?.message ||
                 "Greška prilikom dodavanja predstave."
@@ -991,7 +959,6 @@ export const updateShowFromDashboard =
         dispatch({ type: "IS_SUCCESS" });
 
     } catch (error) {
-        console.log(error);
 
         dispatch({
             type: "IS_ERROR",
@@ -1017,6 +984,57 @@ export const deleteAdminUser = (userId) => async (dispatch) => {
             "Brisanje korisnika nije uspjelo.";
 
         toast.error(message);
+
+        return false;
+    }
+};
+
+export const updateAdminUserRole = (userId, role) => async (dispatch) => {
+    try {
+        await api.patch(`/admin/users/${userId}/role`, {
+            role: role,
+        });
+
+        toast.success("Korisnička uloga je uspješno ažurirana.");
+
+        return true;
+
+    } catch (error) {
+        const message =
+            error?.response?.data?.message ||
+            "Ažuriranje korisničke uloge nije uspjelo.";
+
+        toast.error(message);
+
+        return false;
+    }
+};
+
+export const updateAdminUserBlockedStatus = (userId, blocked) => async (dispatch) => {
+    try {
+        await api.patch(`/admin/users/${userId}/blocked`, {
+            blocked: blocked,
+        });
+
+        toast.success(
+            blocked
+                ? "Korisnik je uspješno blokiran."
+                : "Korisnik je uspješno odblokiran."
+        );
+
+        return true;
+
+    } catch (error) {
+        const message =
+            error?.response?.data?.message ||
+            (blocked
+                ? "Blokiranje korisnika nije uspjelo."
+                : "Odblokiranje korisnika nije uspjelo.");
+
+              
+        toast.error(message,
+                { duration: 10000 }
+            );
 
         return false;
     }
@@ -1088,3 +1106,116 @@ export const deleteShow = (
         setOpenDeleteModal(false);
     }
 };
+
+
+export const getAdminPerformanceDetails =
+    (performanceId) => async (dispatch) => {
+
+        try {
+
+            dispatch({
+                type: "FETCH_PERFORMANCE_DETAILS_REQUEST"
+            });
+
+            const { data } = await api.get(
+                `/admin/performances/${performanceId}/details`
+            );
+
+            dispatch({
+                type: "FETCH_PERFORMANCE_DETAILS_SUCCESS",
+                payload: data,
+            });
+
+        } catch (error) {
+
+            dispatch({
+                type: "FETCH_PERFORMANCE_DETAILS_ERROR",
+                payload:
+                    error?.response?.data?.message ||
+                    "Dohvat detalja izvedbe nije uspio.",
+            });
+        }
+    };
+
+
+
+    export const fetchPerformanceBuyers = createAsyncThunk(
+
+    "performance/fetchPerformanceBuyers",
+
+    async (
+        { performanceId, pageNumber = 0, pageSize = 10, search = "" },
+        { rejectWithValue, signal }
+    ) => {
+
+        try {
+
+            const { data } = await api.get(
+                `/admin/performances/${performanceId}/buyers`,
+                {
+                    params: {
+                        pageNumber,
+                        pageSize,
+                        search,
+                    },
+                    signal,
+                }
+            );
+
+            return data;
+
+        } catch (error) {
+
+            return rejectWithValue({
+                message:
+                    error?.response?.data?.message ||
+                    "Dohvat kupaca izvedbe nije uspio.",
+
+                status: error?.response?.status,
+            });
+        }
+    }
+);
+
+
+
+export const fetchMyOrders = createAsyncThunk(
+    "orders/fetchMyOrders",
+
+    async (
+        {
+            pageNumber = 0,
+            pageSize = 10,
+            filter = "ALL",
+        },
+        { rejectWithValue, signal }
+    ) => {
+
+        try {
+
+            const { data } = await api.get(
+                "/user/orders",
+                {
+                    params: {
+                        pageNumber,
+                        pageSize,
+                        filter,
+                    },
+                    signal,
+                }
+            );
+
+            return data;
+
+        } catch (error) {
+
+            return rejectWithValue({
+                message:
+                    error?.response?.data?.message ||
+                    "Dohvat vaših kupnji nije uspio.",
+
+                status: error?.response?.status,
+            });
+        }
+    }
+);

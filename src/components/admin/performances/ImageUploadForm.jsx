@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react'
 import { FaCloudUploadAlt } from 'react-icons/fa'
 import Spinners from '../../shared/Spinners';
-import { Button } from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 import toast from 'react-hot-toast';
 import { useDispatch, useSelector } from 'react-redux';
-import { updateProductImageFromDashboard } from '../../../store/actions';
+import { deletePerformanceImageFromDashboard, updateProductImageFromDashboard } from '../../../store/actions';
 import { useSearchParams } from "react-router-dom";
 
 const ImageUploadForm = ({ setOpen, performance }) => {
@@ -14,12 +14,28 @@ const ImageUploadForm = ({ setOpen, performance }) => {
     const [selectedFile, setSelectedFile] = useState(null);
     const dispatch = useDispatch();
     const [searchParams] = useSearchParams();
+    const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
 
     const { user } = useSelector((state) => state.auth);
     const isAdmin = user && user?.roles?.includes("ROLE_ADMIN");
 
+    const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+    
     const onHandleImageChange = (e) => {
         const file = e.target.files[0];
+
+        if (file && file.size > MAX_FILE_SIZE) {
+            toast.error("Fotografija ne smije biti veća od 5 MB.");
+            setSelectedFile(null);
+            setPreviewImage(null);
+
+            if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+
+            return;
+        }
+
         if (file && ["image/jpeg", "image/jpg", "image/png"].includes(file.type)) {
             const reader = new FileReader();
             reader.onloadend = () => {
@@ -33,6 +49,31 @@ const ImageUploadForm = ({ setOpen, performance }) => {
             setSelectedFile(null);
         }
 
+    };
+
+    const handleDeleteImage = () => {
+
+        if (!performance?.image) {
+            toast.error("Izvedba nema spremljenu fotografiju.");
+            return;
+        }
+
+        const currentPage = Number(searchParams.get("page") || 1);
+
+        const params = new URLSearchParams();
+        params.set("pageNumber", String(currentPage - 1));
+
+        setOpenDeleteDialog(false);
+
+        dispatch(
+            deletePerformanceImageFromDashboard(
+                performance.id,
+                toast,
+                setLoader,
+                setOpen,
+                params.toString()
+            )
+        );
     };
 
     const addNewImageHandler = async (event) => {
@@ -91,13 +132,37 @@ const ImageUploadForm = ({ setOpen, performance }) => {
                     <div>
                         <img
                             src={previewImage}
-                            alt='Image Preview'
-                            className='h-60 rounded-md mb-2'/>
+                            alt="Pregled fotografije"
+                            className="h-60 rounded-md mb-2"
+                        />
 
-                        <button
-                            type='button'
-                            onClick={handleClearImage}
-                            className='bg-rose-600 text-white px-2 py-1 rounded-md'>Očisti fotografiju</button>
+                        <div className="flex gap-2">
+
+                            {selectedFile && (
+                                <Button
+                                    type="button"
+                                    variant="outlined"
+                                    color="secondary"
+                                    disabled={loader}
+                                    onClick={handleClearImage}
+                                >
+                                    Očisti odabir
+                                </Button>
+                            )}
+
+                            {performance?.image && !selectedFile && (
+                                <Button
+                                    type="button"
+                                    variant="outlined"
+                                    color="error"
+                                    disabled={loader}
+                                    onClick={() => setOpenDeleteDialog(true)}
+                                >
+                                    Obriši fotografiju
+                                </Button>
+                            )}
+
+                        </div>
                     </div>
                 )}
             </div>
@@ -126,6 +191,52 @@ const ImageUploadForm = ({ setOpen, performance }) => {
             </Button>
         </div>
         </form>
+        <Dialog
+            open={openDeleteDialog}
+            onClose={() => {
+                if (!loader) setOpenDeleteDialog(false);
+            }}
+            maxWidth="xs"
+            fullWidth
+        >
+            <DialogTitle sx={{ fontWeight: 600 }}>
+                Brisanje fotografije
+            </DialogTitle>
+
+            <DialogContent>
+                <DialogContentText>
+                    Jeste li sigurni da želite trajno obrisati
+                    fotografiju ove izvedbe?
+                    Ovu radnju nije moguće poništiti.
+                </DialogContentText>
+            </DialogContent>
+
+            <DialogActions sx={{ padding: 2, gap: 1 }}>
+                <Button
+                    variant="outlined"
+                    disabled={loader}
+                    onClick={() => setOpenDeleteDialog(false)}
+                >
+                    Odustani
+                </Button>
+
+                <Button
+                    variant="contained"
+                    color="error"
+                    disabled={loader}
+                    onClick={handleDeleteImage}
+                >
+                    {loader ? (
+                        <>
+                            <Spinners />
+                            Brisanje...
+                        </>
+                    ) : (
+                        "Obriši fotografiju"
+                    )}
+                </Button>
+            </DialogActions>
+        </Dialog>
     </div>
   )
 }

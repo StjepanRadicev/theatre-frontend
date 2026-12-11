@@ -22,6 +22,8 @@ import VerifyEmail from './components/auth/VerifyEmail'
 import ResendVerification from './components/auth/ResendVerification'
 import AdminUsers from './components/admin/users/AdminUsers';
 import AdminUserOrders from "./components/admin/users/AdminUserOrders";
+import AdminPerformanceDetails from './components/admin/performances/AdminPerformanceDetails'
+import MyOrders from './components/account/MyOrders'
 
 
 function App() {
@@ -44,6 +46,10 @@ function App() {
             <Route  element={<PrivateRoute /> }>
               <Route path='/checkout' element={ <Checkout /> }/>
               <Route path='/order-confirm' element={ <PaymentConfirmation /> }/>
+              <Route
+                    path="/my-orders"
+                    element={<MyOrders />}
+                />
             </Route>
 
             <Route  element={<PrivateRoute publicPage /> }>
@@ -56,6 +62,10 @@ function App() {
                 <Route path='' element={ <Dashboard />} />
                 <Route path='orders' element={ <Orders />} />
                 <Route path='performances' element={ <AdminPerformances />} />
+                <Route
+                    path="performances/:performanceId/details"
+                    element={<AdminPerformanceDetails />}
+                />
                 <Route path='shows' element={ <AdminShows />} />
                 <Route path='users' element={<AdminUsers />} />
                 <Route path="users/:userId/orders" element={<AdminUserOrders />} />

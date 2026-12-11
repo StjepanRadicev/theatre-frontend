@@ -1,83 +1,114 @@
-import { DataGrid } from '@mui/x-data-grid'
-import React, { useState } from 'react'
-import { FaEdit } from 'react-icons/fa';
-import { adminOrderTableColumn } from '../../helper/tableColumn';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import Modal from '../../shared/Modal';
+import React, { useState } from "react";
+import { DataGrid } from "@mui/x-data-grid";
+import { useSearchParams } from "react-router-dom";
+import { hrHR } from "@mui/x-data-grid/locales";
+
+import { adminOrderTableColumn } from "../../helper/tableColumn";
+import OrderDetailsDialog from "./OrderDetailsDialog";
+
+const OrderTable = ({ adminOrders, pagination }) => {
+
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const [selectedOrder, setSelectedOrder] = useState(null);
+
+    const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+
+    const currentPage = Math.max(
+        0,
+        (Number(searchParams.get("page")) || 1) - 1
+    );
+
+    const tableRecords = (adminOrders || []).map((order) => {
+
+        const orderItems = order.orderItems || [];
+
+        // Jedinstvene izvedbe unutar narudžbe
+        const performances = Array.from(
+            new Map(
+                orderItems.map((item) => [
+                    item.performanceId,
+                    item
+                ])
+            ).values()
+        );
+
+        // Jedinstveni nazivi predstava
+        const showNames = [
+            ...new Set(
+                performances
+                    .map((item) => item.performanceName)
+                    .filter(Boolean)
+            )
+        ];
+
+        
+
+        return {
+            id: order.orderId,
+            userName: order.userName,
+            email: order.email,
+            showNames: showNames,
+            performances: performances,
+            performanceCount: performances.length,
+            ticketCount: orderItems.length,
+            orderDate: order.orderDate,
+            totalAmount: order.totalAmount,
+            orderItems: orderItems,
+        };
+    });
+
+    const handleViewOrder = (order) => {
+
+            setSelectedOrder(order);
+            setDetailsDialogOpen(true);
+        };
 
 
+    const handlePaginationChange = (paginationModel) => {
 
-const OrderTable = ({ adminOrders, pagination}) => {
+        if (paginationModel.page === currentPage) return;
 
-  const navigate = useNavigate();
+        const params = new URLSearchParams(searchParams);
 
-  const [currentPage, setCurrentPage] = useState(
-    pagination?.pageNumber + 1 || 1
-  );
+        params.set(
+            "page",
+            String(paginationModel.page + 1)
+        );
 
-  const [searchParams] = useSearchParams();
-  const params = new URLSearchParams(searchParams);
-  const pathname = useLocation().pathname;
+        setSearchParams(params);
+    };
 
-const tableRecords = adminOrders?.map((item) => {
-  return {
-    id: item.orderId,
-    email: item.email,
-    totalAmount: item.totalAmount,
-    status: item.orderStatus,
-    date: item.orderDate,
-  }
-});
-
-const handlePaginationChange = (paginationModel) => {
-  const page = paginationModel.page + 1;
-  setCurrentPage(page);
-  params.set("page", page.toString());
-  navigate(`${pathname}?${params.toString()}`);
-}
-
-const handleEdit = (order) => {
-  setSelectedItem(order);
-  setUpdateOpenModal(true);
-}
-
-  return (
-    <div>
-       <h1 className='text-slate-800 text-3xl text-center font-bold pb-6 uppercase'>
-        Sve Rezervacije
-      </h1>
-        <div>
-          <DataGrid
-          className='w-full'
+    return (
+      <>
+        <DataGrid
+            className="w-full"
             rows={tableRecords}
-            columns={adminOrderTableColumn(handleEdit)}
-            paginationMode='server'
+            columns={adminOrderTableColumn(handleViewOrder)}
+            paginationMode="server"
             rowCount={pagination?.totalElements || 0}
-            initialState={{
-              pagination: {
-                paginationModel: {
-                  pageSize: pagination?.pageSize || 10,
-                  page: currentPage - 1,
-                },
-              },
+            paginationModel={{
+                page: currentPage,
+                pageSize: pagination?.pageSize || 10,
             }}
             onPaginationModelChange={handlePaginationChange}
+            pageSizeOptions={[10]}
             disableRowSelectionOnClick
             disableColumnResize
-            pageSizeOptions={[pagination?.pageSize || 10]}
-            //checkboxSelection
             pagination
-            paginationOptions={{
-              showFirstButton: true,
-              showLastButton: true,
-              hideNextButton: currentPage === pagination?.totalPages,
-              
-            }}
-          />
-        </div>
-      
-    </div>
-  )
-}
+            //rowHeight={75}
+            localeText={
+                hrHR.components.MuiDataGrid.defaultProps.localeText
+            }
+        />
 
-export default OrderTable
+        <OrderDetailsDialog
+            open={detailsDialogOpen}
+            setOpen={setDetailsDialogOpen}
+            order={selectedOrder}
+        />
+        </>
+    );
+};
+
+export default OrderTable;

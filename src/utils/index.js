@@ -37,7 +37,7 @@ export const adminNavigation = [
     icon: FaHome,
     current: true
   },{
-    name: "Rezervacije",
+    name: "Povijest kupnji",
     href: "/admin/orders",
     icon: FaShoppingCart,
     current: true

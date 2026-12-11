@@ -1,22 +1,17 @@
-import React from 'react'
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { data, Link, useNavigate } from "react-router-dom";
-import { AiOutlineLogin } from "react-icons/ai";
-import InputField from "../shared/inputField";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { authenticateSignInUser, registerNewUser } from "../../store/actions";
-import toast from "react-hot-toast";
 import { FaUserPlus } from "react-icons/fa6";
-import Spinners from '../shared/Spinners';
-
-
+import { registerNewUser } from "../../store/actions";
+import InputField from "../shared/inputField";
+import Spinners from "../shared/Spinners";
+import toast from "react-hot-toast";
 
 const Register = () => {
-
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const [loader, setLoader] = useState(false);
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
+    const [loader, setLoader] = useState(false);
 
     const {
         register,
@@ -24,107 +19,102 @@ const Register = () => {
         reset,
         setError,
         getValues,
-        formState: {errors},
-    } = useForm({
-        mode: "onTouched",
-    });
+        formState: { errors },
+    } = useForm({ mode: "onTouched" });
 
-    const registerHandler = async (data) => {
+    const registerHandler = (data) => {
+        if (loader) return;
+
         const { confirmPassword, ...sendData } = data;
-
         dispatch(registerNewUser(sendData, toast, reset, navigate, setLoader, setError));
     };
 
-
-
     return (
-        <div className="min-h-[calc(100vh-64px)] flex justify-center items-center">
-            <form 
-                onSubmit={handleSubmit(registerHandler)}
-                className="sm:w-[450px] w-[360px] shadow-custom py-8 sm:px-8 px-4 rounded-md">
-                    <div className="flex flex-col items-center justify-center space-y-4 ">
-                        <FaUserPlus className="text-slate-800 text-5xl"/>
-                        <h1 className="text-slate-800 text-center font-montserrat  lg:text-3xl text-2xl font-bold">
-                            Registrirajte se ovdje
-                        </h1>
+        <main className="min-h-[calc(100vh-64px)] bg-theatre-bg text-theatre-text font-montserrat flex items-center justify-center px-4 py-12">
+            <form onSubmit={handleSubmit(registerHandler)} className="w-full max-w-[450px] bg-theatre-surface border border-theatre-border rounded-2xl shadow-xl p-6 sm:p-8">
+                <div className="flex flex-col items-center text-center pb-6 border-b border-theatre-border">
+                    <div className="w-16 h-16 flex items-center justify-center bg-purple-500/10 border border-purple-500/20 rounded-xl mb-5">
+                        <FaUserPlus size={30} className="text-purple-400" />
                     </div>
-
-                    <hr className="mt-2 mb-5 text-black"/>
-
-                    <div className="flex flex-col gap-3">
-                        <InputField
-                            label="Korisničko ime"
-                            required
-                            id="username"
-                            type="text"
-                            min={3}
-                            message={"*Korisničko ime je potrebno"}
-                            placeholder={"Upišite svoje korisničko ime"}
-                            register={register}
-                            errors={errors}
-                        />
-
-                        <InputField
-                            label="Email"
-                            required
-                            id="email"
-                            type="email"
-                            message={"*Email je potreeban"}
-                            placeholder={"Upišite svoj Email"}
-                            register={register}
-                            errors={errors}
-                        />
-                        <InputField
-                            label="Zaporka"
-                            required
-                            id="password"
-                            min={6}
-                            type="password"
-                            message={"*Zaporka je potrebna"}
-                            placeholder={"Upišite svoju zaporku"}
-                            register={register}
-                            errors={errors}
-                        />
-                        <InputField
-                            label="Ponovljena zaporka"
-                            required
-                            id="confitmPassword"
-                            min={6}
-                            type="password"
-                            message={"*Potvrdite zaporku"}
-                            placeholder={"Ponovno upišite zaporku"}
-                            register={register}
-                            errors={errors}
-                            validate={(value) =>
-                                value === getValues("password") ||
-                                "Zaporke se ne podudaraju"
-                            }
-                        />
-                    </div>
-
-                    <button
-                        disabled={loader}
-                        className="bg-button-gradient flex gap-2 items-center justify-center font-semibold tetx-white w-full py-2 hover:text-slate-400 transition-colors duration-100 rounded-sm my-3 text-white"
-                        type="submit">
-                        {loader ? (
-                                <>
-                                    <Spinners /> Učitavanje...
-                                </>
-                            ) : (
-                                <>Registracija</>
-                            )}
-                    </button>
-
-                    <p className="text-center text-sm text-slate-700 mt-6">
-                        Već imate kreiran račun?
-                        <Link
-                            className="font-semibold underline hover:text-black"
-                            to="/login">
-                        <span>  Prijava</span></Link>
+                    <h1 className="text-3xl font-bold">Registracija</h1>
+                    <p className="text-sm text-theatre-muted mt-3">
+                        Izradite svoj korisnički račun.
                     </p>
-            </form>
-        </div>
-    );
-}
+                </div>
 
-export default Register
+                <div className="flex flex-col gap-5 mt-6">
+                    <InputField
+                        dark
+                        label="Korisničko ime"
+                        required
+                        id="username"
+                        type="text"
+                        min={3}
+                        message="Korisničko ime je obvezno."
+                        placeholder="Unesite korisničko ime"
+                        register={register}
+                        errors={errors}
+                    />
+                    <InputField
+                        dark
+                        label="E-mail adresa"
+                        required
+                        id="email"
+                        type="email"
+                        message="E-mail adresa je obvezna."
+                        placeholder="Unesite e-mail adresu"
+                        register={register}
+                        errors={errors}
+                    />
+                    <InputField
+                        dark
+                        label="Zaporka"
+                        required
+                        id="password"
+                        type="password"
+                        min={6}
+                        message="Zaporka je obvezna."
+                        placeholder="Unesite zaporku"
+                        register={register}
+                        errors={errors}
+                    />
+                    <InputField
+                        dark
+                        label="Potvrdite zaporku"
+                        required
+                        id="confirmPassword"
+                        type="password"
+                        min={6}
+                        message="Potvrda zaporke je obvezna."
+                        placeholder="Ponovno unesite zaporku"
+                        register={register}
+                        errors={errors}
+                        validate={(value) =>
+                            value === getValues("password") ||
+                            "Zaporke se ne podudaraju."
+                        }
+                    />
+                </div>
+
+                <button type="submit" disabled={loader} className="w-full flex items-center justify-center gap-2 bg-theatre-primary hover:bg-theatre-primary-hover text-white rounded-lg py-3.5 mt-6 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    {loader ? (
+                        <><Spinners /> Registracija u tijeku...</>
+                    ) : (
+                        "Izradi račun"
+                    )}
+                </button>
+
+                <div className="border-t border-theatre-border mt-6 pt-6 text-center">
+                    <p className="text-sm text-theatre-muted">
+                        Već imate račun?
+                    </p>
+                    <Link to="/login" className="inline-block text-blue-400 hover:text-blue-300 text-sm font-semibold mt-2 transition-colors">
+                        Prijavite se
+                    </Link>
+                </div>
+            </form>
+        </main>
+    );
+};
+
+export default Register;

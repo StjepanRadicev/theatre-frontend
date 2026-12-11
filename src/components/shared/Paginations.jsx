@@ -1,50 +1,67 @@
 import { Pagination } from "@mui/material";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
-const Paginations = ({ numberOfPage, totalPerformances }) => {
+const Paginations = ({ numberOfPage }) => {
+    const [searchParams, setSearchParams] = useSearchParams();
 
-    const [searchParams] = useSearchParams();
-    const pathname = useLocation().pathname;
-    const params = new URLSearchParams(searchParams);
-    const navigate = useNavigate();
-    const paramValue = searchParams.get("page") ? Number(searchParams.get("page")) : 1;
+    const page = Number(searchParams.get("page") || 1);
+
+    const currentPage =
+        Number.isSafeInteger(page) && page >= 1 ? page : 1;
 
     const onChangeHandler = (event, value) => {
-        params.set("page", value.toString());
-        navigate(`${pathname}?${params}`);
-    }
+        const params = new URLSearchParams(searchParams);
+        params.set("page", String(value));
+        setSearchParams(params);
+    };
 
+    if (!numberOfPage || numberOfPage <= 1) return null;
 
-    return(
-        <Pagination 
+    return (
+        <Pagination
             count={numberOfPage}
-            page={paramValue}
-            defaultPage={1}
+            page={currentPage}
             siblingCount={0}
-            boundaryCount={2}
+            boundaryCount={1}
             shape="rounded"
             onChange={onChangeHandler}
             sx={{
-            "& .MuiPaginationItem-root": {
-                                    color: "white",
-                                    
-                        "&:hover": {
-                                     backgroundColor: "rgba(255,255,255,0.2)",
-                                     border: "1px solid white",
-                                    }
+                "& .MuiPagination-ul": {
+                    gap: "4px",
                 },
-                 "& .MuiPaginationItem-root.Mui-selected": {
-                    backgroundColor: "#e5e7eb",
-                    color: "black",
+
+                "& .MuiPaginationItem-root": {
+                    color: "var(--color-theatre-text)",
+                    backgroundColor: "var(--color-theatre-surface)",
+                    border: "1px solid #334155",
+                    borderRadius: "8px",
+                    fontFamily: "Montserrat, sans-serif",
+                    fontWeight: 500,
+                    transition: "background-color 0.2s ease",
 
                     "&:hover": {
-                                     backgroundColor: "rgba(255,255,255,0.2)",
-                                     border: "1px solid white",
-                                     color: "white"
-                                    }
-}
-        }} />
-    )
+                        backgroundColor: "var(--color-theatre-hover)",
+                        borderColor: "#475569",
+                    },
+                },
+
+                "& .MuiPaginationItem-root.Mui-selected": {
+                    backgroundColor: "var(--color-theatre-primary)",
+                    borderColor: "var(--color-theatre-primary)",
+                    color: "#ffffff",
+
+                    "&:hover": {
+                        backgroundColor: "var(--color-theatre-primary-hover)",
+                    },
+                },
+
+                "& .MuiPaginationItem-ellipsis": {
+                    backgroundColor: "transparent",
+                    border: "none",
+                },
+            }}
+        />
+    );
 };
 
 export default Paginations;

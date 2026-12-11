@@ -4,16 +4,21 @@ import { AiOutlineVideoCameraAdd } from "react-icons/ai";
 import { FaBoxOpen } from 'react-icons/fa';
 import {  useDispatch, useSelector } from 'react-redux';
 import { adminOrderTableColumn, adminPerformanceTableColumn } from '../../helper/tableColumn';
-import { useDashboardPerformanceFilter } from '../../../hooks/usePerformanceFilter';
+import {
+    useDashboardPerformanceFilter,
+    buildPerformanceQueryParams,
+} from "../../../hooks/usePerformanceFilter";
 import Loader from '../../shared/Loader';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Modal from '../../shared/Modal';
 import AddPerformanceForm from './AddPerformanceForm';
 import ImageUploadForm from './ImageUploadForm';
-import PerformanceViewModal from '../../shared/PerformanceViewModal';
 import Status from '../../shared/Status';
 import toast from 'react-hot-toast';
 import { deletePerformance } from '../../../store/actions';
+import ErrorMessage from "../../shared/ErrorMessage";
+import AdminPerformanceFilter from "./AdminPerformanceFilter";
+import { hrHR } from "@mui/x-data-grid/locales";
 
 
 const AdminPerformances = () => {
@@ -37,7 +42,7 @@ const AdminPerformances = () => {
 
   const [openImageUploadModal, setOpenImageUploadModal ] = useState(false);
 
-  const [openPerformanceViewModal, setOpenPerformanceViewModal] = useState(false);
+ 
 
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
   const [performanceToDelete, setPerformanceToDelete] = useState(null);
@@ -45,54 +50,74 @@ const AdminPerformances = () => {
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const pathname = useLocation().pathname;
+  const {
+    pathname,
+    search: locationSearch,
+} = useLocation();
 
   useDashboardPerformanceFilter();
 
   const dispatch = useDispatch();
   
 
-  const tableRecords = performances?.map((item) => {
+  const tableRecords = (performances || []).map((item) => ({
 
-    return {
       id: item.performanceId,
+
+      showId: item.showId,
       showName: item.showName,
       showDescription: item.showDescription,
       categoryName: item.categoryName,
+
+      hallId: item.hallId,
+      hallName: item.hallName,
+
       image: item.image,
+
       price: item.price,
       specialPrice: item.specialPrice,
-      totalSeats: item.totalSeats,
-      soldSeats: item.totalSeats - item.availableSeats,
-      localDateTime: item.localDateTime,
-      availableSeats: item.availableSeats,
-      status: item.status,
-      showId: item.showId,
       discount: item.discount,
+
+      totalSeats: item.totalSeats,
+      availableSeats: item.availableSeats,
+
+      unavailableSeats:
+          item.totalSeats - item.availableSeats,
+
+      localDateTime: item.localDateTime,
       status: item.status,
-      isAvailable:
-            
-            Number(item.availableSeats) > 0,
-    };
-  });
 
-  const isAvailable =
-    selectedPerformance?.status === "PUBLISHED" &&
-    Number(selectedPerformance?.availableSeats) > 0;
+      isAvailable: Number(item.availableSeats) > 0,
+  }));
+
   
-    const description = selectedPerformance?.description;
-
   const handleEdit = (performance) => {
-      if (Number(performance.soldSeats) > 0 || performance.status == "FINISHED" || performance.status == "SOLD_OUT" ) {
-          toast.error(
-              "Ažuriranje nije moguće jer izvedba ima prodane ili rezervirane ulaznice."
-          );
-          return;
-      }
 
-      setSelectedPerformance(performance);
-      setOpenUpdateModal(true);
-  };
+    if (
+        performance.status === "FINISHED" ||
+        performance.status === "SOLD_OUT"
+    ) {
+        toast.error(
+            "Završenu ili rasprodanu izvedbu nije moguće ažurirati.",
+            { duration: 6000 }
+        );
+
+        return;
+    }
+
+    if (Number(performance.unavailableSeats) > 0) {
+
+        toast.error(
+            "Ažuriranje nije moguće jer postoje prodane ulaznice ili privremeno zauzeta sjedala.",
+            { duration: 6000 }
+        );
+
+        return;
+    }
+
+    setSelectedPerformance(performance);
+    setOpenUpdateModal(true);
+};
 
 
   const handleDelete = (performance) => {
@@ -106,29 +131,31 @@ const AdminPerformances = () => {
   };
 
   const handleConfirmDelete = () => {
-      if (!performanceToDelete) return;
 
-      const params = new URLSearchParams();
+    if (!performanceToDelete) return;
 
-      const currentPage = Number(searchParams.get("page") || 1);
-
-      params.set("pageNumber", String(currentPage - 1));
-
-      dispatch(
-          deletePerformance(
-              toast,
-              performanceToDelete.id,
-              setOpenDeleteModal,
-              params.toString()
-          )
-      );
-  };
+    dispatch(
+        deletePerformance(
+            toast,
+            performanceToDelete.id,
+            setOpenDeleteModal,
+            buildPerformanceQueryParams(searchParams)
+        )
+    );
+};
 
 
   const handlePerformanceView = (performance) => {
-    setSelectedPerformance(performance);
-    setOpenPerformanceViewModal(true);
-  };
+
+    navigate(
+        `/admin/performances/${performance.id}/details`,
+        {
+            state: {
+                returnSearch: locationSearch,
+            },
+        }
+    );
+};
 
   const handleImageUpload = (performance) => {
     setSelectedPerformance(performance);
@@ -147,7 +174,12 @@ const AdminPerformances = () => {
 
 
 
+
   const emptyPerformance = !performances || performances?.length === 0;
+
+  if (errorMessage && !isLoading) {
+    return <ErrorMessage message={errorMessage} />;
+}
   return (
     <div>
       <div className='pt-6 pb-10 flex justify-end'>
@@ -159,10 +191,11 @@ const AdminPerformances = () => {
         </button>
       </div>
 
-      {!emptyPerformance && (
-        <h1 className='text-slate-800 text-3xl text-center font-bold pb-6 uppercase'>
-          Sve Izvedbe</h1>
-      )}
+      <h1 className="text-slate-800 text-3xl text-center font-bold pb-6 uppercase">
+          Sve izvedbe
+      </h1>
+
+      <AdminPerformanceFilter />
 
       {isLoading ? (
         <Loader />
@@ -172,7 +205,7 @@ const AdminPerformances = () => {
           <div className='flex flex-col items-center justify-center text-gray-600 py-10'>
             <FaBoxOpen size={50} className="mb-3" />
             <h2 className='text-2xl font-semibold'>
-                Još nema kreiranih izvedbi
+                Nema pronađenih izvedbi
             </h2>
           </div>
         ) : (
@@ -197,6 +230,12 @@ const AdminPerformances = () => {
                   disableRowSelectionOnClick
                   disableColumnResize
                   pageSizeOptions={[pagination?.pageSize || 10]}
+                  rowHeight={52}
+                  columnHeaderHeight={52}
+                  localeText={{
+                      ...hrHR.components.MuiDataGrid.defaultProps.localeText,
+                      noRowsLabel: "Nema izvedbi",
+                  }}
                   //checkboxSelection
                   pagination
                   slotProps={{
@@ -283,12 +322,7 @@ const AdminPerformances = () => {
           </div>
       </Modal>
 
-      <PerformanceViewModal 
-        open={openPerformanceViewModal}
-        setOpen={setOpenPerformanceViewModal}
-        performance={selectedPerformance} 
-        isAvaiable={isAvailable}
-      />
+      
     </div>
   )
 }

@@ -1,38 +1,118 @@
-@import url('https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Bebas+Neue&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
+
 @import "tailwindcss";
 
 @theme {
-  --font-montserrat: Montserrat, sans-serif;
-   --font-cinema: "Bebas Neue", sans-serif;
 
-  --shadow-custom: 0 0 15px rgba(0, 0, 0, 0.3);
-  --shadow-right: 10px 0px 10px -5px rgba(0, 0, 0, 0.3);
+    /* Tipografija */
 
-  --color-custom-blue: rgba(28, 100, 242, 1);
+    --font-montserrat: "Montserrat", sans-serif;
+    --font-cinema: "Bebas Neue", sans-serif;
 
-  --color-banner-color1: #fdc200;
-  --color-banner-color2: #ff2c2c;
-  --color-banner-color3: #21ad61;
-  --color-banner-color4: #723da6;
 
-  --background-image-custom-gradient: linear-gradient(
-    to right,
-    #111827,
-    #1f2937
-  );
-  --background-image-button-gradient: linear-gradient(
-    to right,
-    #7e22ce,
-    #ef4444
-  );
-  --background-image-custom-gradient2: linear-gradient(
-    135deg,
-    #f5f5f5,
-    #eae7dc
-  );
- 
-    
+    /* Cyber Anime - globalne boje */
 
+    --color-theatre-bg: #0f172a;
+    --color-theatre-navbar: #020617;
+
+    --color-theatre-surface: #1e293b;
+    --color-theatre-hover: #334155;
+
+    --color-theatre-primary: #2563eb;
+    --color-theatre-primary-hover: #1d4ed8;
+
+    --color-theatre-secondary: #9333ea;
+    --color-theatre-secondary-hover: #7e22ce;
+
+    --color-theatre-text: #f8fafc;
+    --color-theatre-muted: #94a3b8;
+
+    --color-theatre-border: #334155;
+
+    --color-theatre-success: #22c55e;
+    --color-theatre-danger: #ef4444;
+    --color-theatre-warning: #facc15;
+
+
+    /* Sjene */
+
+    --shadow-custom: 0 0 15px rgba(0, 0, 0, 0.3);
+    --shadow-right: 10px 0px 10px -5px rgba(0, 0, 0, 0.3);
+
+
+    /* Novi primarni gradijent */
+
+    --background-image-theatre-gradient: linear-gradient(
+        to right,
+        #2563eb,
+        #9333ea
+    );
+
+
+    /* Postojeće varijable - privremeno zadržavamo */
+
+    --color-custom-blue: rgba(28, 100, 242, 1);
+
+    --color-banner-color1: #fdc200;
+    --color-banner-color2: #ff2c2c;
+    --color-banner-color3: #21ad61;
+    --color-banner-color4: #723da6;
+
+    --background-image-custom-gradient: linear-gradient(
+        to right,
+        #111827,
+        #1f2937
+    );
+
+    --background-image-button-gradient: linear-gradient(
+        to right,
+        #7e22ce,
+        #ef4444
+    );
+
+    --background-image-custom-gradient2: linear-gradient(
+        135deg,
+        #f5f5f5,
+        #eae7dc
+    );
 }
 
+/* HeroBanner - Swiper */
+
+.hero-swiper {
+    --swiper-navigation-color: #93c5fd;
+    --swiper-navigation-size: 22px;
+
+    --swiper-pagination-color: #3b82f6;
+    --swiper-pagination-bullet-inactive-color: #94a3b8;
+    --swiper-pagination-bullet-inactive-opacity: 0.5;
+}
+
+.hero-swiper .swiper-button-next,
+.hero-swiper .swiper-button-prev {
+    background-color: rgba(15, 23, 42, 0.8);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid #334155;
+    transition: background-color 0.2s ease;
+}
+
+.hero-swiper .swiper-button-next:hover,
+.hero-swiper .swiper-button-prev:hover {
+    background-color: #2563eb;
+    color: #ffffff;
+}
+
+.hero-swiper .swiper-pagination-bullet {
+    transition: all 0.3s ease;
+}
+
+.hero-swiper .swiper-pagination-bullet-active {
+    width: 24px;
+    border-radius: 5px;
+}
+
+.hero-swiper .swiper-pagination {
+    bottom: 12px;
+}

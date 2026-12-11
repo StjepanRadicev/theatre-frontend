@@ -7,23 +7,42 @@ import { FaBoxOpen, FaUser } from "react-icons/fa";
 
 import Loader from "../../shared/Loader";
 import { adminUserTableColumn } from "../../helper/tableColumn";
-import { useDashboardUserFilter } from "../../../hooks/useUserFilter";
+import {
+    useDashboardUserFilter,
+    buildUserQueryParams,
+} from "../../../hooks/useUserFilter";
 import DeleteUserDialog from "./DeleteUserDialog";
-import { deleteAdminUser, dashboardUsersAction } from "../../../store/actions";
+import {
+    deleteAdminUser,
+    dashboardUsersAction,
+    updateAdminUserRole,
+    updateAdminUserBlockedStatus,
+} from "../../../store/actions";
+import UpdateUserForm from "./UpdateUserForm";
+import BlockUserDialog from "./BlockUserDialog";
+import ErrorMessage from "../../shared/ErrorMessage";
+import AdminUserFilter from "./AdminUserFilter";
 
-
-
+ 
 const AdminUsers = () => {
+    const { user } = useSelector((state) => state.auth);
+    
+    
+
+    const currentAdminUsername = useSelector(
+    (state) => state.auth.user?.username
+);
+
     const { users, pagination } = useSelector((state) => state.users);
-    const { isLoading } = useSelector((state) => state.errors);
+    const { isLoading, errorMessage } = useSelector(
+        (state) => state.errors
+    );
 
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const pathname = useLocation().pathname;
 
-    const [search, setSearch] = useState(
-        searchParams.get("search") || ""
-    );
+    
 
     const dispatch = useDispatch();
     const [isDeleting, setIsDeleting] = useState(false);
@@ -33,6 +52,29 @@ const AdminUsers = () => {
     const [selectedUser, setSelectedUser] = useState(null);
     useDashboardUserFilter();
 
+    const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+    const [isUpdating, setIsUpdating] = useState(false);
+
+    const [blockDialogOpen, setBlockDialogOpen] = useState(false);
+    const [isBlocking, setIsBlocking] = useState(false);
+
+    const isProcessing = isDeleting || isUpdating || isBlocking;
+
+    const currentPage = Math.max(
+        0,
+        Number(searchParams.get("page") || 1) - 1
+    );
+
+    const refreshUsers = async () => {
+
+        await dispatch(
+            dashboardUsersAction(
+                buildUserQueryParams(searchParams)
+            )
+        );
+    };
+
+       
 
     const tableRecords = users?.map((user) => ({
         id: user.userId,
@@ -40,6 +82,9 @@ const AdminUsers = () => {
         email: user.email,
         emailVerified: user.emailVerified,
         roles: user.roles,
+        blocked: user.blocked,
+        createdAt: user.createdAt,
+        protectedAccount: user.protectedAccount,
     })) || [];
 
     const handlePaginationChange = (paginationModel) => {
@@ -58,98 +103,149 @@ const AdminUsers = () => {
         });
     };
 
-    const handleDeleteUser = (userId, userName) => {
-        setSelectedUser({ userId, userName });
+    const handleUpdateUser = (user) => {
+        if (user.protectedAccount || isProcessing) return;
+
+        setSelectedUser(user);
+        setUpdateDialogOpen(true);
+    };
+
+    const handleBlockUser = (user) => {
+        if (user.protectedAccount || isProcessing) return;
+
+        setSelectedUser(user);
+        setBlockDialogOpen(true);
+    };
+
+    const canDeleteUser = (user) => {
+
+        if (!user || isProcessing) return false;
+
+        const isRegularUser =
+            user.roles?.length === 1 &&
+            user.roles.includes("ROLE_USER");
+
+        return (
+            user.protectedAccount === false &&
+            user.userName !== currentAdminUsername &&
+            isRegularUser &&
+            typeof user.emailVerified === "boolean" &&
+            typeof user.blocked === "boolean" &&
+            (!user.emailVerified || user.blocked)
+        );
+    };
+
+   const handleDeleteUser = (user) => {
+
+        if (!canDeleteUser(user)) return;
+
+        setSelectedUser(user);
         setDeleteDialogOpen(true);
+    };
+    
+   const handleConfirmDelete = async () => {
+
+        if (!canDeleteUser(selectedUser)) return;
+
+        setIsDeleting(true);
+
+        try {
+            const success = await dispatch(
+                deleteAdminUser(selectedUser.id)
+            );
+
+            if (success) {
+                setDeleteDialogOpen(false);
+                setSelectedUser(null);
+
+                await refreshUsers();
+            }
+
+        } finally {
+            setIsDeleting(false);
+        }
     };
 
     
-const handleConfirmDelete = async () => {
-    if (!selectedUser || isDeleting) return;
-
-    setIsDeleting(true);
-
-    try {
-        const success = await dispatch(
-            deleteAdminUser(selectedUser.userId)
-        );
-
-        if (success) {
-            setDeleteDialogOpen(false);
-            setSelectedUser(null);
-
-            const params = new URLSearchParams();
-
-            params.set("pageNumber", currentPage.toString());
-            params.set("pageSize", "10");
-
-            const currentSearch = searchParams.get("search");
-
-            if (currentSearch?.trim()) {
-                params.set("search", currentSearch.trim());
-            }
-
-            await dispatch(dashboardUsersAction(params.toString()));
+    const handleConfirmUpdate = async (role) => {
+        if (!selectedUser || selectedUser.protectedAccount || isProcessing) {
+            return;
         }
-    } finally {
-        setIsDeleting(false);
-    }
-};
 
+        setIsUpdating(true);
 
+        try {
+            const success = await dispatch(
+                updateAdminUserRole(selectedUser.id, role)
+            );
 
-    const currentPage = Math.max(
-        0,
-        Number(searchParams.get("page") || 1) - 1
-    );
+            if (success) {
+                setUpdateDialogOpen(false);
+                setSelectedUser(null);
 
-
-    useEffect(() => {
-        const timeout = setTimeout(() => {
-            const currentSearch = searchParams.get("search") || "";
-
-            if (search.trim() === currentSearch) return;
-
-            const params = new URLSearchParams(searchParams);
-
-            if (search.trim()) {
-                params.set("search", search.trim());
-            } else {
-                params.delete("search");
+                await refreshUsers();
             }
 
-            params.set("page", "1");
+        } finally {
+            setIsUpdating(false);
+        }
+    };
 
-            navigate(`${pathname}?${params.toString()}`, {
-                replace: true,
-            });
-        }, 500);
+    const handleConfirmBlock = async () => {
+        if (!selectedUser || selectedUser.protectedAccount || isProcessing) {
+            return;
+        }
 
-        return () => clearTimeout(timeout);
-    }, [search, searchParams, navigate, pathname]);
+        setIsBlocking(true);
+
+        try {
+            const success = await dispatch(
+                updateAdminUserBlockedStatus(
+                    selectedUser.id,
+                    !selectedUser.blocked
+                )
+            );
+
+            if (success) {
+                setBlockDialogOpen(false);
+                setSelectedUser(null);
+
+                await refreshUsers();
+            }
+
+        } finally {
+            setIsBlocking(false);
+        }
+    };
 
 
+ 
 
 
-    return (
+  if (errorMessage && !isLoading) {
+    return <ErrorMessage message={errorMessage} />;
+}
+
+
+   return (
         <div>
-            <div className="flex justify-end pt-6 pb-4">
-                <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Pretraži korisnike..."
-                    className="w-full max-w-sm px-4 py-2 border border-gray-300 rounded-md
-                            focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-            </div>
 
             <h1 className="text-slate-800 text-3xl text-center font-bold pt-6 pb-6 uppercase">
                 Upravljanje korisnicima
             </h1>
 
+            <AdminUserFilter
+                isProcessing={isProcessing}
+            />
+
             {isLoading ? (
+
                 <Loader />
+
+            ) : errorMessage ? (
+
+                <ErrorMessage message={errorMessage} />
+
             ) : (
                 <>
                     {tableRecords.length === 0 ? (
@@ -164,13 +260,24 @@ const handleConfirmDelete = async () => {
                             <DataGrid
                                 className="w-full"
                                 rows={tableRecords}
-                                columns={adminUserTableColumn(handleViewOrders)}
+                                columns={adminUserTableColumn(
+                                            handleViewOrders,
+                                            handleUpdateUser,
+                                            handleBlockUser,
+                                            handleDeleteUser,
+                                            currentAdminUsername,
+                                            isProcessing
+                                        )}
                                 sx={{
+                                    border: "1px solid #e2e8f0",
+
                                     "& .MuiDataGrid-columnHeaderTitle": {
                                         fontWeight: 600,
                                         color: "#000",
                                     },
                                 }}
+                                rowHeight={52}
+                                columnHeaderHeight={52}
                                 loading={isLoading}
                                 paginationMode="server"
                                 rowCount={pagination?.totalElements ?? 0}
@@ -209,6 +316,22 @@ const handleConfirmDelete = async () => {
                 user={selectedUser}
                 onConfirm={handleConfirmDelete}
                 isDeleting={isDeleting}
+            />
+
+            <UpdateUserForm
+                open={updateDialogOpen}
+                setOpen={setUpdateDialogOpen}
+                user={selectedUser}
+                onConfirm={handleConfirmUpdate}
+                isProcessing={isUpdating}
+            />
+
+            <BlockUserDialog
+                open={blockDialogOpen}
+                setOpen={setBlockDialogOpen}
+                user={selectedUser}
+                onConfirm={handleConfirmBlock}
+                isProcessing={isBlocking}
             />
         </div>
     );

@@ -4,27 +4,51 @@ import { useSearchParams } from "react-router-dom";
 import { getOrdersForDashboard } from "../store/actions";
 
 const useOrderFilter = () => {
+
     const [searchParams] = useSearchParams();
     const dispatch = useDispatch();
 
     useEffect(() => {
+
         const params = new URLSearchParams();
 
-        const currentPage = searchParams.get("page")
-            ? Number(searchParams.get("page"))
-            : 1;
+        const currentPage = Math.max(
+            1,
+            Number(searchParams.get("page")) || 1
+        );
 
         params.set("pageNumber", currentPage - 1);
+        params.set("pageSize", 10);
 
-    
-        const queryString = params.toString();
+        const search = searchParams.get("search");
+        const showId = searchParams.get("showId");
+        const dateFrom = searchParams.get("dateFrom");
+        const dateTo = searchParams.get("dateTo");
 
-        dispatch(getOrdersForDashboard(queryString));
+        if (search?.trim()) {
+            params.set("search", search.trim());
+        }
+
+        if (showId) {
+            params.set("showId", showId);
+        }
+
+        if (dateFrom) {
+            params.set("dateFrom", dateFrom);
+        }
+
+        if (dateTo) {
+            params.set("dateTo", dateTo);
+        }
+
+        params.set("sortBy", "orderDate");
+        params.set("sortOrder", "desc");
+
+        dispatch(
+            getOrdersForDashboard(params.toString())
+        );
 
     }, [dispatch, searchParams]);
-    
-    
-   
 };
 
 export default useOrderFilter;

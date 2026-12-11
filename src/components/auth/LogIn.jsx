@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { data, Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AiOutlineLogin } from "react-icons/ai";
-import InputField from "../shared/inputField";
 import { useDispatch } from "react-redux";
 import { authenticateSignInUser } from "../../store/actions";
-import toast from "react-hot-toast";
+import InputField from "../shared/inputField";
 import Spinners from "../shared/Spinners";
+import toast from "react-hot-toast";
 
 const LogIn = () => {
     const navigate = useNavigate();
@@ -17,137 +17,77 @@ const LogIn = () => {
         register,
         handleSubmit,
         reset,
-        formState: {errors},
-    } = useForm({
-        mode: "onTouched",
-    });
+        formState: { errors },
+    } = useForm({ mode: "onTouched" });
 
-    const loginHandler = async (data) => {
+    const loginHandler = (data) => {
+        if (loader) return;
         dispatch(authenticateSignInUser(data, toast, reset, navigate, setLoader));
     };
 
-
-
     return (
-        <div className="min-h-[calc(100vh-64px)] flex justify-center items-center">
-            <form 
-                onSubmit={handleSubmit(loginHandler)}
-                className="sm:w-[450px] w-[360px] shadow-custom py-8 sm:px-8 px-4 rounded-md">
-                    <div className="flex flex-col items-center justify-center space-y-4 ">
-                        <AiOutlineLogin className="text-slate-800 text-5xl"/>
-                        <h1 className="text-slate-800 text-center font-montserrat  lg:text-3xl text-2xl font-bold">
-                            Prijavite se ovdje
-                        </h1>
+        <main className="min-h-[calc(100vh-64px)] bg-theatre-bg text-theatre-text font-montserrat flex items-center justify-center px-4 py-12">
+            <form onSubmit={handleSubmit(loginHandler)} className="w-full max-w-[450px] bg-theatre-surface border border-theatre-border rounded-2xl shadow-xl p-6 sm:p-8">
+                <div className="flex flex-col items-center text-center pb-6 border-b border-theatre-border">
+                    <div className="w-16 h-16 flex items-center justify-center bg-blue-500/10 border border-blue-500/20 rounded-xl mb-5">
+                        <AiOutlineLogin size={36} className="text-blue-400" />
                     </div>
-
-                    <hr className="mt-2 mb-5 text-black "/>
-
-                    <div className="flex flex-col gap-3">
-                        <InputField
-                            label="Korisničko ime"
-                            required
-                            id="username"
-                            type="text"
-                            message={"*Korisničko ime je potrebno"}
-                            placeholder={"Upišite svoje korisničko ime"}
-                            register={register}
-                            errors={errors}
-                        />
-
-                        <InputField
-                            label="Zaporka"
-                            required
-                            id="password"
-                            type="password"
-                            message={"*Zaporka je potrebna"}
-                            placeholder={"Upišite svoju zaporku"}
-                            register={register}
-                            errors={errors}
-                        />
-                    </div>
-
-                    <button
-                        disabled={loader}
-                        className="bg-button-gradient flex gap-2 items-center justify-center font-semibold tetx-white w-full py-2 hover:text-slate-400 transition-colors duration-100 rounded-sm my-3 text-white"
-                        type="submit">
-                        {loader ? (
-                                <>
-                                    <Spinners /> Učitavanje...
-                                </>
-                            ) : (
-                                <>Prijava</>
-                            )}
-                    </button>
-
-                    <p className="text-center text-sm text-slate-700 mt-6">
-                        Joše nemate račun?
-                        <Link
-                            className="text-center text-sm text-slate-700 mt-6 underline hover:text-black hover:font-semibold"
-                            to="/register">
-                        <span>  Registracija</span></Link>
+                    <h1 className="text-3xl font-bold">Prijava</h1>
+                    <p className="text-sm text-theatre-muted mt-3">
+                        Pristupite svojem korisničkom računu.
                     </p>
+                </div>
 
-                     <div className="text-center text-sm text-slate-700 mt-6">
-                        <Link
-                            to="/resend-verification"
-                            className="text-center text-sm text-slate-700 mt-6 underline hover:text-black hover:font-semibold"
-                        >
-                            Niste primili e-poruku za potvrdu ?
-                        </Link>
-                    </div>
+                <div className="flex flex-col gap-5 mt-6">
+                    <InputField
+                        dark
+                        label="Korisničko ime"
+                        required
+                        id="username"
+                        type="text"
+                        message="Korisničko ime je obvezno."
+                        placeholder="Unesite korisničko ime"
+                        register={register}
+                        errors={errors}
+                    />
+                    <InputField
+                        dark
+                        label="Zaporka"
+                        required
+                        id="password"
+                        type="password"
+                        message="Zaporka je obvezna."
+                        placeholder="Unesite zaporku"
+                        register={register}
+                        errors={errors}
+                    />
+                </div>
+
+                <button type="submit" disabled={loader} className="w-full flex items-center justify-center gap-2 bg-theatre-primary hover:bg-theatre-primary-hover text-white rounded-lg py-3.5 mt-6 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    {loader ? (
+                        <><Spinners /> Prijava u tijeku...</>
+                    ) : (
+                        "Prijavi se"
+                    )}
+                </button>
+
+                <div className="border-t border-theatre-border mt-6 pt-6 text-center">
+                    <p className="text-sm text-theatre-muted">
+                        Još nemate račun?
+                    </p>
+                    <Link to="/register" className="inline-block text-blue-400 hover:text-blue-300 text-sm font-semibold mt-2 transition-colors">
+                        Registrirajte se
+                    </Link>
+                </div>
+
+                <div className="mt-6 text-center">
+                    <Link to="/resend-verification" className="text-xs text-theatre-muted hover:text-blue-400 transition-colors">
+                        Niste primili e-poruku za potvrdu računa?
+                    </Link>
+                </div>
             </form>
-           
-        </div>
+        </main>
     );
-}
+};
 
 export default LogIn;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

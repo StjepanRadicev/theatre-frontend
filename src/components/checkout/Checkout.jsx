@@ -1,313 +1,331 @@
-import React, { useEffect, useRef, useState } from 'react'
-import Stepper from '@mui/material/Stepper';
-import { Label } from '@headlessui/react';
-import Step from '@mui/material/Step';
-import StepLabel from '@mui/material/StepLabel';
-import { useDispatch, useSelector } from 'react-redux';
-import { cancelCheckout, createUserCart, getUserCart } from '../../store/actions';
-import Button from '@mui/material/Button';
-import toast from 'react-hot-toast';
-import Skeleton from '../shared/Skeleton';
-import ErrorPage from '../shared/ErrorPage';
-import PaymentMethod from './PaymentMethod';
-import OrderSummary from './OrderSummary';
-import StripePayment from './StripePayment';
-import PaypalPayment from './PaypalPayment';
-import { Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from "react";
+import { Stepper, Step, StepLabel } from "@mui/material";
+import { Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
+import { FaClock, FaArrowLeft, FaArrowRight } from "react-icons/fa";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { cancelCheckout, createUserCart, getUserCart } from "../../store/actions";
+import toast from "react-hot-toast";
+import Skeleton from "../shared/Skeleton";
+import ErrorPage from "../shared/ErrorPage";
+import OrderSummary from "./OrderSummary";
+import StripePayment from "./StripePayment";
+
+const steps = ["Sažetak narudžbe", "Plaćanje"];
 
 const Checkout = () => {
-
-    const [activeStep, setActiveStep] = useState(0);
     const dispatch = useDispatch();
-    const { isLoading, errorMessage } = useSelector((state) => state.errors);
-    const { cart, cartId, totalPrice } = useSelector((state) => state.carts);
-    
-
-    const [openCancelDialog, setOpenCancelDialog] = useState(false);
-    const [isCancelling, setIsCancelling] = useState(false);
-
     const navigate = useNavigate();
 
-    
-const [secondsLeft, setSecondsLeft] = useState(null);
+    const { isLoading, errorMessage } = useSelector((state) => state.errors);
+    const { cart, cartId, totalPrice } = useSelector((state) => state.carts);
 
-const expiryHandled = useRef(false);
+    const [activeStep, setActiveStep] = useState(0);
+    const [openCancelDialog, setOpenCancelDialog] = useState(false);
+    const [isCancelling, setIsCancelling] = useState(false);
+    const [secondsLeft, setSecondsLeft] = useState(null);
 
-const reservationRequestStarted = useRef(false);
+    const expiryHandled = useRef(false);
+    const reservationRequestStarted = useRef(false);
 
-const heldUntil = cart
-    ?.filter((seat) => seat.status === "HELD" && seat.heldUntil)
-    .map((seat) => new Date(`${seat.heldUntil}Z`).getTime())
-    .filter((time) => Number.isFinite(time))
-    .sort((a, b) => a - b)[0];
+    const heldUntil = cart
+        ?.filter((seat) => seat.status === "HELD" && seat.heldUntil)
+        .map((seat) => new Date(`${seat.heldUntil}Z`).getTime())
+        .filter((time) => Number.isFinite(time))
+        .sort((a, b) => a - b)[0];
 
-   
+    // Odbrojavanje vremena za naplatu
+    useEffect(() => {
+        if (!heldUntil) return;
 
-useEffect(() => {
-    if (!heldUntil) return;
+        const updateTimer = () => {
+            const remaining = Math.max(
+                0,
+                Math.ceil((heldUntil - Date.now()) / 1000) - 60
+            );
 
-    const updateTimer = () => {
-        const remaining = Math.max(
-        0,
-        Math.ceil((heldUntil - Date.now()) / 1000) - 60
-        );
+            setSecondsLeft(remaining);
+        };
 
-        setSecondsLeft(remaining);
-    };
+        updateTimer();
+        const interval = setInterval(updateTimer, 1000);
 
-    updateTimer();
-
-    const interval = setInterval(updateTimer, 1000);
-
-    return () => clearInterval(interval);
-}, [heldUntil]);
-
-
-
-    //const { paymentMethod } = useSelector((state) => state.payment);
+        return () => clearInterval(interval);
+    }, [heldUntil]);
 
     const handleBack = () => {
-        setActiveStep((prevStep) => prevStep - 1);
-    }
-
-     
-const handleCancelCheckout = async () => {
-    if (isCancelling) return;
-
-    setIsCancelling(true);
-
-    try {
-        const success = await dispatch(cancelCheckout());
-
-        if (!success) {
-            toast.error("Failed to cancel reservation.");
-            return;
-        }
-
-        setOpenCancelDialog(false);
-
-        toast.success("Rezervacija je uspješno piništena.");
-
-        navigate("/cart", { replace: true });
-
-    } finally {
-        setIsCancelling(false);
-    }
-};
-
-
-useEffect(() => {
-    if (secondsLeft === null || secondsLeft > 0) return;
-    if (expiryHandled.current) return;
-
-    expiryHandled.current = true;
-
-    const cancelExpiredCheckout = async () => {
-        const success = await dispatch(cancelCheckout());
-
-        if (success) {
-            toast.error("Vrijeme rezervacije je isteklo. Rezervacija je poništena.");
-            navigate("/cart", { replace: true });
-        } else {
-            toast.error("Could not cancel reservation.");
-        }
+        setActiveStep((prevStep) => Math.max(0, prevStep - 1));
     };
-
-    cancelExpiredCheckout();
-}, [secondsLeft, dispatch, navigate]);
-
 
     const handleNext = () => {
-    setActiveStep((prevStep) => prevStep + 1);
-};
-
-    
-    
-
-    const steps = [
-        "Sažetak narudžbe",
-        "Plaćanje",
-    ];
-
-    
-
-   
-useEffect(() => {
-    if (reservationRequestStarted.current) return;
-
-    reservationRequestStarted.current = true;
-
-    const initializeCheckout = async () => {
-        // 1. Provjeri postoji li već rezervacija
-        const existingCart = await dispatch(getUserCart());
-
-        if (existingCart?.performances?.some(
-            seat => seat.status === "HELD" && seat.heldUntil
-        )) {
-            return; // Postojeća rezervacija je učitana
-        }
-
-        // 2. Ako nema rezervacije, kreiraj novu
-        if (cart.length > 0) {
-            const sendCartItems = cart.map(item => ({
-                performanceSeat: {
-                    performanceSeatId: item.performanceSeatId
-                }
-            }));
-
-            const success = await dispatch(createUserCart(sendCartItems));
-
-            if (success) return;
-        }
-
-        toast.error("Unable to restore reservation.");
-        navigate("/cart", { replace: true });
+        setActiveStep((prevStep) => Math.min(steps.length - 1, prevStep + 1));
     };
 
-    initializeCheckout();
+    // Ručni prekid naplate
+    const handleCancelCheckout = async () => {
+        if (isCancelling) return;
 
+        setIsCancelling(true);
 
-}, [dispatch, cart, cartId, navigate]);
+        try {
+            const success = await dispatch(cancelCheckout());
 
+            if (!success) {
+                toast.error("Prekid naplate nije uspio.");
+                return;
+            }
 
+            setOpenCancelDialog(false);
+            toast.success("Naplata je uspješno prekinuta.");
+            navigate("/cart", { replace: true });
+        } finally {
+            setIsCancelling(false);
+        }
+    };
 
+    // Automatski prekid nakon isteka vremena
+    useEffect(() => {
+        if (secondsLeft === null || secondsLeft > 0) return;
+        if (expiryHandled.current) return;
 
-return (
-    <div className='py-14 min-h-[calc(100vh-100px)]'>
+        expiryHandled.current = true;
 
-    
-{secondsLeft !== null && (
-    <div className="text-center mb-6">
-        <p className="text-gray-600 font-medium">
-            Preostalo vrijeme rezervacije
-        </p>
+        const cancelExpiredCheckout = async () => {
+            const success = await dispatch(cancelCheckout());
 
-        <p className={`text-2xl font-bold ${
-            secondsLeft <= 120 ? "text-red-600" : "text-green-600"
-        }`}>
-            {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:
-            {String(secondsLeft % 60).padStart(2, "0")}
-        </p>
+            if (success) {
+                toast.error("Vrijeme za naplatu je isteklo.");
+                navigate("/cart", { replace: true });
+            } else {
+                toast.error("Automatski prekid naplate nije uspio.");
+            }
+        };
 
-        <p className="text-xs text-gray-500">
-            Naplata se zatvara unutar jedne minute
-        </p>
-    </div>
-)}
+        cancelExpiredCheckout();
+    }, [secondsLeft, dispatch, navigate]);
 
+    // Inicijalizacija naplate
+    useEffect(() => {
+        if (reservationRequestStarted.current) return;
 
-        <Stepper activeStep={activeStep} alternativeLabel>
-            {steps.map((label, index) => (
-                <Step key={index}>
-                    <StepLabel>{label}</StepLabel>
-                </Step>
-            ))}
-        </Stepper>
+        reservationRequestStarted.current = true;
 
+        const initializeCheckout = async () => {
+            const existingCart = await dispatch(getUserCart());
 
-            {isLoading ? (
-                <div className='lg:w-[80] mx-auto py-5'>
-                     <Skeleton />
+            if (existingCart?.performances?.some(
+                (seat) => seat.status === "HELD" && seat.heldUntil
+            )) {
+                return;
+            }
+
+            if (cart?.length > 0) {
+                const sendCartItems = cart.map((item) => ({
+                    performanceSeat: {
+                        performanceSeatId: item.performanceSeatId,
+                    },
+                }));
+
+                const success = await dispatch(createUserCart(sendCartItems));
+
+                if (success) return;
+            }
+
+            toast.error("Nije moguće pokrenuti naplatu.");
+            navigate("/cart", { replace: true });
+        };
+
+        initializeCheckout();
+    }, [dispatch, cart, cartId, navigate]);
+
+    const isExpired = secondsLeft === 0;
+    const canContinue = !!cartId && !isLoading && !errorMessage && !isCancelling && !isExpired;
+
+    return (
+        <main className="min-h-screen bg-theatre-bg text-theatre-text font-montserrat">
+            <div className="max-w-[1400px] mx-auto lg:px-14 sm:px-8 px-4 py-10">
+                {/* Zaglavlje */}
+                <div className="border-l-4 border-theatre-primary pl-4 mb-8">
+                    <h1 className="text-3xl sm:text-4xl font-bold">
+                        Naplata
+                    </h1>
+                    <p className="text-theatre-muted text-sm mt-3">
+                        Pregledajte narudžbu i dovršite kupnju ulaznica.
+                    </p>
                 </div>
-            ) : (
-                <div className='mt-5'>
-                    
-                   {activeStep === 0 && (
-                        <OrderSummary
-                            totalPrice={totalPrice}
-                            cart={cart}
-                            paymentMethod="Stripe"
-                        />
-                    )}
 
-                    {activeStep === 1 && (
-                        <StripePayment />
-                    )}
-                                        
-                </div>
-            ) }
-        
+                {/* Odbrojavanje */}
+                {secondsLeft !== null && (
+                    <div className="flex flex-wrap items-center justify-between gap-4 bg-theatre-surface border border-theatre-border rounded-xl p-5 mb-8">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 flex items-center justify-center bg-blue-500/10 rounded-full">
+                                <FaClock size={23} className="text-blue-400" />
+                            </div>
+                            <div>
+                                <h2 className="text-sm sm:text-base font-semibold">
+                                    Preostalo vrijeme za naplatu
+                                </h2>
+                                <p className="text-xs text-theatre-muted mt-1">
+                                    Dovršite kupnju prije isteka vremena.
+                                </p>
+                            </div>
+                        </div>
 
-        <div
-            className='flex justify-between items-center px-4 fixed z-50 h-24 bottom-0 bg-white left-0 w-full py-4 border-slate-200 '
-                        style={ { boxShadow: "0 -2px 4px rgba(100, 100, 100, 0.15"}}>
-            <Button
-                variant='outlined'
-                disabled={activeStep === 0}
-                onClick={handleBack}>
-                    Povratak
-            </Button>
-
-            <Button
-                variant="text"
-                color="error"
-                onClick={() => setOpenCancelDialog(true)}
-                    >
-                    Prekini naplatu
-            </Button>
-
-            
-               {activeStep !== steps.length - 1 && (
-                    <button
-                        disabled={
-                            !cartId ||
-                            isLoading ||
-                            !!errorMessage
-                        }
-                        className={`bg-custom-blue font-semibold px-6 h-10 rounded-md text-white
-                            ${!cartId || isLoading || errorMessage ? "opacity-60" : ""}
-                        `}
-                        onClick={handleNext}
-                    >
-                        Nastavi
-                    </button>
+                        <span className={`text-3xl font-bold tabular-nums ${
+                            secondsLeft <= 120 ? "text-red-400" : "text-green-400"
+                        }`}>
+                            {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:
+                            {String(secondsLeft % 60).padStart(2, "0")}
+                        </span>
+                    </div>
                 )}
 
-        </div>
+                {/* Koraci naplate */}
+                <div className="bg-theatre-surface border border-theatre-border rounded-xl p-6 mb-8">
+                    <Stepper
+                        activeStep={activeStep}
+                        alternativeLabel
+                        sx={{
+                            "& .MuiStepLabel-label": {
+                                color: "#94a3b8",
+                                fontFamily: "Montserrat, sans-serif",
+                                fontSize: "13px",
+                            },
+                            "& .MuiStepLabel-label.Mui-active": {
+                                color: "#f8fafc",
+                                fontWeight: 600,
+                            },
+                            "& .MuiStepLabel-label.Mui-completed": {
+                                color: "#cbd5e1",
+                            },
+                            "& .MuiStepIcon-root": {
+                                color: "#475569",
+                                fontSize: "30px",
+                            },
+                            "& .MuiStepIcon-root.Mui-active": {
+                                color: "#2563eb",
+                            },
+                            "& .MuiStepIcon-root.Mui-completed": {
+                                color: "#22c55e",
+                            },
+                            "& .MuiStepConnector-line": {
+                                borderColor: "#334155",
+                                borderTopWidth: 2,
+                            },
+                        }}
+                    >
+                        {steps.map((label) => (
+                            <Step key={label}>
+                                <StepLabel>{label}</StepLabel>
+                            </Step>
+                        ))}
+                    </Stepper>
+                </div>
 
-        <Dialog
+                {/* Sadržaj naplate */}
+                {isLoading ? (
+                    <Skeleton />
+                ) : errorMessage ? (
+                    <ErrorPage message={errorMessage} />
+                ) : (
+                    <div>
+                        {activeStep === 0 && (
+                            <OrderSummary
+                                totalPrice={totalPrice}
+                                cart={cart}
+                                paymentMethod="Stripe"
+                            />
+                        )}
+
+                        {activeStep === 1 && !isExpired && (
+                            <StripePayment />
+                        )}
+                    </div>
+                )}
+
+                {/* Navigacija */}
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-theatre-border mt-8 pt-6">
+                    <button
+                        type="button"
+                        disabled={activeStep === 0 || isCancelling}
+                        onClick={handleBack}
+                        className="flex items-center gap-2 border border-slate-600 rounded-lg px-5 py-3 text-sm font-medium hover:bg-theatre-hover disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        <FaArrowLeft size={14} />
+                        Povratak
+                    </button>
+
+                    <button
+                        type="button"
+                        disabled={isCancelling}
+                        onClick={() => setOpenCancelDialog(true)}
+                        className="text-red-400 hover:text-red-300 text-sm font-semibold px-4 py-3 disabled:opacity-50"
+                    >
+                        Prekini naplatu
+                    </button>
+
+                    {activeStep < steps.length - 1 && (
+                        <button
+                            type="button"
+                            disabled={!canContinue}
+                            onClick={handleNext}
+                            className="flex items-center gap-3 bg-theatre-primary hover:bg-theatre-primary-hover text-white rounded-lg px-6 py-3 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            Nastavi
+                            <FaArrowRight size={14} />
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* Potvrda prekida naplate */}
+            <Dialog
                 open={openCancelDialog}
                 onClose={() => {
-                    if (!isCancelling) {
-                        setOpenCancelDialog(false);
-                    }
+                    if (!isCancelling) setOpenCancelDialog(false);
+                }}
+                slotProps={{
+                    paper: {
+                        sx: {
+                            bgcolor: "#1e293b",
+                            color: "#f8fafc",
+                            border: "1px solid #334155",
+                            borderRadius: "12px",
+                        },
+                    },
                 }}
             >
-                <DialogTitle>
+                <DialogTitle sx={{ fontWeight: 600, fontFamily: "Montserrat" }}>
                     Prekinuti naplatu?
                 </DialogTitle>
 
-                <DialogContent>
+                <DialogContent sx={{ color: "#cbd5e1", fontSize: "14px" }}>
                     Jeste li sigurni da želite prekinuti naplatu?
-                    Vaša odabrana sjedala će biti obrisana i
-                    vaša rezervacija će biti poništena.
+                    Odabrana sjedala bit će oslobođena i ponovno dostupna drugim korisnicima.
                 </DialogContent>
 
-                <DialogActions>
-                    <Button
+                <DialogActions sx={{ padding: "16px", flexWrap: "wrap" }}>
+                    <button
+                        type="button"
                         disabled={isCancelling}
                         onClick={() => setOpenCancelDialog(false)}
+                        className="border border-slate-600 rounded-lg px-4 py-2 text-sm hover:bg-theatre-hover disabled:opacity-50"
                     >
                         Nastavi naplatu
-                    </Button>
+                    </button>
 
-                    <Button
-                        color="error"
-                        variant="contained"
+                    <button
+                        type="button"
                         disabled={isCancelling}
                         onClick={handleCancelCheckout}
+                        className="bg-red-600 hover:bg-red-700 text-white rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50"
                     >
-                        {isCancelling
-                            ? "Poništavanje..."
-                            : "Poništi rezervaciju"}
-                    </Button>
+                        {isCancelling ? "Prekidanje..." : "Prekini naplatu"}
+                    </button>
                 </DialogActions>
             </Dialog>
-
-       {errorMessage && <ErrorPage message={errorMessage} />}
-    </div>
-  );
-}
+        </main>
+    );
+};
 
 export default Checkout;

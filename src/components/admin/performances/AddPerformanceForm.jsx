@@ -39,6 +39,7 @@ const AddPerformanceForm = ({ setOpen, performance, update = false }) => {
         handleSubmit,
         reset,
         setValue,
+        watch,
         formState: { errors }
     } = useForm({
         mode: "onTouched",
@@ -69,8 +70,10 @@ const AddPerformanceForm = ({ setOpen, performance, update = false }) => {
     // 3. Tek sada koristi reset
     useEffect(() => {
         if (update && performance) {
+
             reset({
                 showId: performance.showId ?? "",
+                hallId: performance.hallId ?? "",
                 price: performance.price ?? "",
                 discount: performance.discount ?? "",
                 localDateTime: performance.localDateTime
@@ -85,8 +88,23 @@ const AddPerformanceForm = ({ setOpen, performance, update = false }) => {
 
 
     const isStatusLocked =
-    performance?.status === "FINISHED" ||
-    performance?.status === "SOLD_OUT";
+        performance?.status === "FINISHED" ||
+        performance?.status === "SOLD_OUT";
+
+
+    const isHallLocked =
+        update && performance?.status !== "DRAFT";
+
+
+    const selectedHallId = watch("hallId");
+
+    const hallChanged =
+        update &&
+        !isHallLocked &&
+        selectedHallId !== "" &&
+        performance?.hallId != null &&
+        Number(selectedHallId) !== Number(performance.hallId);
+
 
     const savePerformancehandler = (data) => {
 
@@ -95,6 +113,7 @@ const AddPerformanceForm = ({ setOpen, performance, update = false }) => {
             Math.max(0, Number(searchParams.get("page") || 1) - 1)
         )
     }).toString();
+
 
     if (!update) {
         // Dodavanje nove izvedbe
@@ -113,6 +132,7 @@ const AddPerformanceForm = ({ setOpen, performance, update = false }) => {
         // Ažuriranje postojeće izvedbe
         const sendData = {
             ...data,
+            hallId: isHallLocked ? performance.hallId : data.hallId,
             id: performance.id
         };
 
@@ -154,7 +174,7 @@ const AddPerformanceForm = ({ setOpen, performance, update = false }) => {
                                 <Select
                                     {...field}
                                     labelId="status-label"
-                                    label="Status"
+                                    label="Status"  
                                     disabled={isStatusLocked}
                                 >
                                     <MenuItem value="DRAFT">Nacrt</MenuItem>
@@ -171,31 +191,50 @@ const AddPerformanceForm = ({ setOpen, performance, update = false }) => {
                         )}
                     />
                 )}
-                {!update && (
-                    <Controller
-                        name="hallId"
-                        control={control}
-                        rules={{ required: "Odaberite dvoranu*" }}
-                        render={({ field }) => (
-                            <FormControl fullWidth size="small" error={!!errors.hallId}>
-                                <InputLabel>Dvorana</InputLabel>
+                <Controller
+                    name="hallId"
+                    control={control}
+                    rules={{ required: "Odaberite dvoranu*" }}
+                    render={({ field }) => (
+                        <FormControl
+                            fullWidth
+                            size="small"
+                            error={!!errors.hallId}
+                        >
+                            <InputLabel id="hall-label">
+                                Dvorana
+                            </InputLabel>
 
-                                <Select {...field} label="Dvorana">
-                                    {halls.map((hall) => (
-                                        <MenuItem key={hall.hallId} value={hall.hallId}>
-                                            {hall.name}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                                {errors.hallId && (
-                                        <p className="text-red-600 text-sm font-semibold mt-1">
-                                            {errors.hallId.message}
-                                        </p>
-                                    )}
-                            </FormControl>
+                            <Select
+                                {...field}
+                                labelId="hall-label"
+                                label="Dvorana"
+                                disabled={isHallLocked}
+                            >
+                                {halls.map((hall) => (
+                                    <MenuItem
+                                        key={hall.hallId}
+                                        value={hall.hallId}
+                                    >
+                                        {hall.name}
+                                    </MenuItem>
+                                ))}
+                            </Select>
+
+                            {errors.hallId && (
+                                <p className="text-red-600 text-sm font-semibold mt-1">
+                                    {errors.hallId.message}
+                                </p>
+                            )}
+
+                            {isHallLocked && (
+                                <FormHelperText>
+                                    Promjena dvorane moguća je samo u "NACRTU".
+                                </FormHelperText>
+                            )}
+                        </FormControl>
                     )}
-                    />
-                )}
+                />
                <Controller
                     name="showId"
                     control={control}
@@ -220,8 +259,17 @@ const AddPerformanceForm = ({ setOpen, performance, update = false }) => {
                         </FormControl>
                     )}
             />
+        
             </div>
 
+    {hallChanged && (
+    <div className="bg-amber-50 border border-amber-300
+                    rounded-md p-3 text-sm text-amber-800">
+        Promjenom dvorane postojeća sjedala izvedbe bit će
+        obrisana i automatski će se kreirati nova sjedala
+        prema odabranoj dvorani.
+    </div>
+)}
             <div className='flex md:flex-row flex-col gap-4 w-full'>
                 <InputField 
                         label="Cijena"

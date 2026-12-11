@@ -1,55 +1,84 @@
 import { forwardRef } from "react";
 
-const CustomDateInput = forwardRef(({ value, onClick }, ref) => {
-    if (!value) {
+const CustomDateInput = forwardRef(({ value }, ref) => {
+
+    const date = value ? new Date(value) : null;
+
+    if (!date || Number.isNaN(date.getTime())) {
         return (
             <div
-                
                 ref={ref}
-                className=" flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+                className="text-sm text-theatre-muted text-center"
             >
-                <span className="text-sm text-slate-400">Nema datuma</span>
+                Nema datuma
             </div>
         );
     }
-    const dateObj = value = new Date(value);
 
-    const day = dateObj.getDate();
-    const month = dateObj.toLocaleString("hr-HR", { month: "long" });
-    const year = dateObj.getFullYear();
-    const weekday = dateObj.toLocaleString("hr-HR", { weekday: "short" });
-    // const hour = dateObj.getHours();
-    // const minutes = dateObj.getMinutes().toLocaleString("hr-HR", {minutes: "2-dgit"});
-    const time = dateObj.toLocaleTimeString("hr-HR", {
+    const day = date.getDate();
+
+    const month = date.toLocaleString("hr-HR", {
+        month: "long",
+    });
+
+    const year = date.getFullYear();
+
+    const weekday = date.toLocaleString("hr-HR", {
+        weekday: "short",
+    });
+
+    const time = date.toLocaleTimeString("hr-HR", {
         hour: "2-digit",
         minute: "2-digit",
     });
 
-
     return (
         <div
             ref={ref}
-            className=" gap-3  items-center justify-center"
+            className="flex flex-col items-center justify-center
+                       gap-2 font-montserrat text-center w-full"
         >
-            {/* dan u tjednu */}
-            <span className="text-xl uppercase tracking-widest text-slate-900">
+
+            {/* Dan u tjednu */}
+
+            <span className="text-sm font-semibold uppercase
+                             tracking-widest text-blue-400">
                 {weekday}
             </span>
 
-            {/* veliki broj */}
-            <span className="text-5xl font-cinema tracking-widest text-slate-800 leading-none pl-4">
+            {/* Dan u mjesecu */}
+
+            <span className="text-6xl font-cinema
+                             text-theatre-text leading-none">
                 {day}
             </span>
 
-            {/* mjesec + godina */}
-            <span className="text-2xl uppercase tracking-wide text-slate-600 flex font-monserrat mt-5">
-                {month} 
+            {/* Mjesec */}
+
+            <span className="text-sm font-semibold uppercase
+                             tracking-wide text-theatre-muted">
+                {month}
             </span>
 
-            <span className="text-2xl uppercase tracking-wide text-slate-900 flex font-montserrat mt-5">
+            {/* Godina */}
+
+            <span className="text-xs text-theatre-muted">
+                {year}.
+            </span>
+
+            {/* Vrijeme izvedbe */}
+
+            <span className="mt-2 bg-theatre-bg
+                             border border-theatre-border
+                             rounded-md px-4 py-1.5
+                             text-lg font-semibold text-theatre-text">
                 {time}
             </span>
+
         </div>
     );
 });
+
+CustomDateInput.displayName = "CustomDateInput";
+
 export default CustomDateInput;

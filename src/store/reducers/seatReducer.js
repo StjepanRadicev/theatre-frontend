@@ -14,14 +14,47 @@ export const fetchPerformanceSeats = createAsyncThunk(
   }
 );
 
+
+export const fetchAdminPerformanceSeats = createAsyncThunk(
+
+    "performanceSeats/fetchAdminPerformanceSeats",
+
+    async (performanceId, { rejectWithValue }) => {
+
+        try {
+
+            const { data } = await api.get(
+                `/admin/performances/${performanceId}/seats`
+            );
+
+            return data;
+
+        } catch (error) {
+
+            return rejectWithValue(
+                error?.response?.data?.message ||
+                "Dohvat sjedala izvedbe nije uspio."
+            );
+        }
+    }
+);
+
 const seatReducer = createSlice({
   name: "performanceSeats",
-  initialState: {
+ initialState: {
+
     performanceSeats: [],
     selectedSeats: [],
     loading: false,
     error: null,
-  },
+
+    // Administratorski prikaz
+    adminPerformanceSeats: [],
+    adminSeatsLoading: false,
+    adminSeatsError: null,
+    adminSeatsPerformanceId: null,
+    adminSeatsRequestId: null,
+},
   reducers: {
    toggleSeat: (state, action) => {
   const performanceSeat = action.payload;
@@ -56,7 +89,60 @@ const seatReducer = createSlice({
       .addCase(fetchPerformanceSeats.rejected, (state, action) => {
         state.loading = false;
         state.error = action.error.message;
-      });
+      })
+      .addCase(
+    fetchAdminPerformanceSeats.pending,
+    (state, action) => {
+
+        state.adminSeatsLoading = true;
+        state.adminSeatsError = null;
+        state.adminPerformanceSeats = [];
+
+        state.adminSeatsPerformanceId =
+            action.meta.arg;
+
+        state.adminSeatsRequestId =
+            action.meta.requestId;
+    }
+)
+
+.addCase(
+    fetchAdminPerformanceSeats.fulfilled,
+    (state, action) => {
+
+        if (
+            state.adminSeatsRequestId !==
+            action.meta.requestId
+        ) return;
+
+        state.adminSeatsLoading = false;
+        state.adminPerformanceSeats = action.payload;
+        state.adminSeatsError = null;
+        state.adminSeatsRequestId = null;
+    }
+)
+
+.addCase(
+    fetchAdminPerformanceSeats.rejected,
+    (state, action) => {
+
+        if (
+            state.adminSeatsRequestId !==
+            action.meta.requestId
+        ) return;
+
+        state.adminSeatsLoading = false;
+        state.adminPerformanceSeats = [];
+
+        state.adminSeatsError =
+            action.payload ||
+            action.error.message;
+
+        state.adminSeatsRequestId = null;
+    }
+);
+
+      
   },
 });
 

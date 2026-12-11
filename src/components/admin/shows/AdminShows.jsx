@@ -12,6 +12,7 @@ import ShowViewModal from "../../shared/ShowViewModal";
 import Modal from "../../shared/Modal";
 import AddShowForm from "./AddShowForm";
 import toast from "react-hot-toast";
+import ErrorMessage from "../../shared/ErrorMessage";
 
 const AdminShows = () => {
 
@@ -21,7 +22,9 @@ const AdminShows = () => {
     const [searchParams] = useSearchParams();
 
     const { shows, pagination } = useSelector((state) => state.shows);
-    const { isLoading } = useSelector((state) => state.errors);
+    const { isLoading, errorMessage } = useSelector(
+    (state) => state.errors
+);
 
     const [selectedShow, setSelectedShow] = useState(null);
     const [openShowViewModal, setOpenShowViewModal] = useState(false);
@@ -94,6 +97,11 @@ const AdminShows = () => {
         navigate(`${pathname}?${params.toString()}`);
     };
 
+    if (errorMessage && !isLoading) {
+        return <ErrorMessage message={errorMessage} />;
+    }
+
+    
     const emptyShows = tableRecords.length === 0;
 
     return (

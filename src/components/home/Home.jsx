@@ -1,86 +1,219 @@
+import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import Performances from "../performances/Performances";
+import { Link } from "react-router-dom";
+
+import {
+    FaExclamationTriangle,
+    FaArrowRight,
+    FaTheaterMasks,
+} from "react-icons/fa";
+
 import HeroBanner from "./HeroBanner";
 import PerformanceCard from "../shared/PerformanceCard";
-import { useEffect } from "react";
-import { fetchPerformances } from "../../store/actions";
 import Loader from "../shared/Loader";
-import { FaExclamationTriangle } from "react-icons/fa";
+
+import { fetchPerformances } from "../../store/actions";
+
 
 const Home = () => {
 
     const dispatch = useDispatch();
 
-     const {performances} = useSelector(
+    const { performances } = useSelector(
         (state) => state.performances
-    )
+    );
 
     const { isLoading, errorMessage, isWaking } = useSelector(
-    (state) => state.errors
-);
+        (state) => state.errors
+    );
 
-     useEffect(() => {
-            dispatch(fetchPerformances());
-        }, [dispatch]);
+
+    useEffect(() => {
+
+        dispatch(fetchPerformances());
+
+    }, [dispatch]);
 
 
     return (
-        <div className="lg:px-14 sm:px-8 px-4 bg-gray-800">
-            <div className="py-6">
-                <HeroBanner />
-            </div>
-            
-            <div className="py-5">
-                <div className="flex flex-col justify-center items-center space-y-2">
-                    <h1 className="text-slate-700 text-2xl font-bold"></h1>
-                        <span className="text-slate-600">
-                            
-                        </span>
-                   
-                </div>
+
+        <main className="min-h-screen bg-theatre-bg text-theatre-text font-montserrat">
+
+            <div className="max-w-[1600px] mx-auto lg:px-14 sm:px-8 px-4 py-8">
+
+
+                {/* Učitavanje */}
 
                 {isLoading ? (
-                    <div className="flex flex-col items-center space-y-3">
+
+                    <div className="min-h-[400px] flex flex-col items-center justify-center gap-4">
+
                         <Loader />
+
                         {isWaking && (
-                            <p className="text-slate-300 text-center">
+
+                            <p className="text-theatre-muted text-sm text-center">
+
                                 Server se pokreće, molimo pričekajte...
+
                             </p>
+
                         )}
+
                     </div>
+
                 ) : errorMessage ? (
-                    <div className="flex justify-center items-center h-50">
-                        <FaExclamationTriangle className="text-slate-900 text-3xl mr-2"/>
-                        <span className="text-slate-500 text-lg font-medium">
+
+
+                    /* Greška prilikom dohvaćanja */
+
+                    <div className="min-h-[400px] flex flex-col items-center justify-center gap-4 text-center">
+
+                        <FaExclamationTriangle
+                            size={36}
+                            className="text-theatre-warning"
+                        />
+
+                        <h2 className="text-xl font-semibold">
+
+                            Dohvat izvedbi nije uspio.
+
+                        </h2>
+
+                        <p className="text-theatre-muted">
+
                             {errorMessage}
-                        </span>
+
+                        </p>
+
+                        <button
+
+                            type="button"
+
+                            onClick={() =>
+                                dispatch(fetchPerformances())
+                            }
+
+                            className="bg-theatre-primary hover:bg-theatre-primary-hover text-white px-5 py-3 rounded-lg text-sm font-medium transition-colors"
+
+                        >
+
+                            Pokušaj ponovno
+
+                        </button>
+
                     </div>
+
+                ) : !performances?.length ? (
+
+
+                    /* Prazan repertoar */
+
+                    <div className="min-h-[400px] flex flex-col items-center justify-center gap-4 text-center">
+
+                        <FaTheaterMasks
+                            size={56}
+                            className="text-blue-400"
+                        />
+
+                        <h1 className="text-2xl font-semibold">
+
+                            Trenutačno nema najavljenih izvedbi.
+
+                        </h1>
+
+                        <p className="text-theatre-muted">
+
+                            Posjetite nas ponovno i istražite novi repertoar.
+
+                        </p>
+
+                    </div>
+
                 ) : (
-                    <div className="pb-6 pt-14 grid 2xl:grid-cols-1  lg:grid-cols-1  sm:grid-cols-1  gap-y-6 gap-x-6">
-                        {performances &&
-                        performances.slice(0,2)
-                                    .map((item, i) => <PerformanceCard key={i} {...item} /> 
-                        )}
-                    </div>
+
+                    <>
+
+                        {/* Istaknute izvedbe */}
+
+                        <HeroBanner
+                            performances={performances}
+                        />
+
+
+                        {/* Nadolazeće izvedbe */}
+
+                        <section className="mt-12 pb-8">
+
+
+                            {/* Zaglavlje sekcije */}
+
+                            <div className="flex flex-wrap justify-between items-end gap-4 mb-6">
+
+                                <div className="border-l-4 border-theatre-primary pl-4">
+
+                                    <h1 className="text-2xl sm:text-3xl font-bold">
+
+                                        Nadolazeće izvedbe
+
+                                    </h1>
+
+                                    <p className="text-theatre-muted text-sm mt-2">
+
+                                        Istražite aktualni repertoar.
+
+                                    </p>
+
+                                </div>
+
+
+                                <Link
+
+                                    to="/performances"
+
+                                    className="flex items-center gap-2 text-blue-400 hover:text-blue-300 text-sm font-semibold transition-colors"
+
+                                >
+
+                                    Sve izvedbe
+
+                                    <FaArrowRight size={13} />
+
+                                </Link>
+
+                            </div>
+
+
+                            {/* Kartice izvedbi */}
+
+                            <div className="grid grid-cols-1 gap-5">
+
+                                {performances
+                                    .slice(0, 2)
+                                    .map((item) => (
+
+                                        <PerformanceCard
+
+                                            key={item.performanceId}
+
+                                            {...item}
+
+                                        />
+
+                                    ))}
+
+                            </div>
+
+                        </section>
+
+                    </>
+
                 )}
+
             </div>
-        </div>
-    )
-}
+
+        </main>
+    );
+};
 
 export default Home;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
