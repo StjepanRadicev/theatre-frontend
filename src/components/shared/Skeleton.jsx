@@ -1,70 +1,19 @@
-import React from "react";
-
-const Skeleton = () => {
-  return (
-    <div role="status" className="space-y-2.5 animate-pulse w-full">
-      <div className="flex items-center w-full">
-        <div className="h-2.5 bg-gray-200 rounded-full dark:bg-gray-700 w-32" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-24" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 bg-gray-200 rounded-full dark:bg-gray-700 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-24" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-200 rounded-full dark:bg-gray-700 w-80" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 ms-2 bg-gray-200 rounded-full dark:bg-gray-700 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-24" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-32" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-24" />
-        <div className="h-2.5 ms-2 bg-gray-200 rounded-full dark:bg-gray-700 flex-1" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-200 rounded-full dark:bg-gray-700 w-80" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 bg-gray-200 rounded-full dark:bg-gray-700 w-32" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-24" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 bg-gray-200 rounded-full dark:bg-gray-700 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-24" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-200 rounded-full dark:bg-gray-700 w-80" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 ms-2 bg-gray-200 rounded-full dark:bg-gray-700 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-24" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-32" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 w-24" />
-        <div className="h-2.5 ms-2 bg-gray-200 rounded-full dark:bg-gray-700 flex-1" />
-      </div>
-      <div className="flex items-center w-full">
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-        <div className="h-2.5 ms-2 bg-gray-200 rounded-full dark:bg-gray-700 w-80" />
-        <div className="h-2.5 ms-2 bg-gray-300 rounded-full dark:bg-gray-600 flex-1" />
-      </div>
-    </div>
-  );
+const Skeleton = ({ rows = 12 }) => {
+    return (
+        <div role="status" aria-label="Učitavanje sadržaja" className="w-full space-y-4 animate-pulse py-5">
+            {Array.from({ length: rows }, (_, index) => (
+                <div key={index} className="flex items-center gap-3 w-full">
+                    <div className={`h-3 rounded-full bg-slate-700 ${
+                        index % 3 === 0 ? "w-1/4" : "flex-1"
+                    }`} />
+                    <div className={`h-3 rounded-full bg-slate-600 ${
+                        index % 3 === 1 ? "w-1/3" : "w-1/5"
+                    }`} />
+                    <div className="h-3 rounded-full bg-slate-700 flex-1" />
+                </div>
+            ))}
+        </div>
+    );
 };
 
 export default Skeleton;

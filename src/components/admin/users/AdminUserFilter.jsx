@@ -1,45 +1,49 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-
-import {
-    TextField,
-    FormControl,
-    InputLabel,
-    Select,
-    MenuItem,
-    Button,
-    InputAdornment,
-} from "@mui/material";
-
 import { FaSearch, FaUndo } from "react-icons/fa";
 
 const AdminUserFilter = ({ isProcessing = false }) => {
-
     const [searchParams, setSearchParams] = useSearchParams();
 
     const urlSearch = searchParams.get("search") || "";
-
     const [search, setSearch] = useState(urlSearch);
 
     const blocked = searchParams.get("blocked") || "";
     const role = searchParams.get("role") || "";
-    const emailVerified =
-        searchParams.get("emailVerified") || "";
+    const emailVerified = searchParams.get("emailVerified") || "";
+
+    // Zajednički stilovi
+    const inputStyle = `
+        w-full h-11 rounded-lg border border-slate-600
+        bg-theatre-bg text-slate-100
+        text-sm font-medium font-montserrat
+        placeholder:text-slate-400
+        outline-none transition-colors duration-200
+        hover:border-slate-500
+        focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20
+        disabled:opacity-50 disabled:cursor-not-allowed
+        [color-scheme:dark]
+    `;
+
+    const labelStyle =
+        "block text-sm font-semibold text-slate-200 mb-2";
+
+    const selectStyle = `${inputStyle} px-3 cursor-pointer`;
+
+    const optionStyle = "bg-theatre-surface text-slate-100";
 
     // Sinkronizacija tražilice s URL-om
     useEffect(() => {
         setSearch(urlSearch);
     }, [urlSearch]);
 
-    // Debounce pretraživanja
+    // Odgoda pretraživanja
     useEffect(() => {
-
         const searchTerm = search.trim();
 
         if (searchTerm === urlSearch || isProcessing) return;
 
         const timeout = setTimeout(() => {
-
             const params = new URLSearchParams(searchParams);
 
             if (searchTerm) {
@@ -51,21 +55,20 @@ const AdminUserFilter = ({ isProcessing = false }) => {
             params.set("page", "1");
 
             setSearchParams(params, { replace: true });
-
         }, 500);
 
         return () => clearTimeout(timeout);
-
     }, [
         search,
         urlSearch,
         searchParams,
         setSearchParams,
-        isProcessing
+        isProcessing,
     ]);
 
     // Promjena pojedinačnog filtera
     const handleFilterChange = (name, value) => {
+        if (isProcessing) return;
 
         const params = new URLSearchParams(searchParams);
 
@@ -82,6 +85,7 @@ const AdminUserFilter = ({ isProcessing = false }) => {
 
     // Poništavanje svih filtera
     const handleResetFilters = () => {
+        if (isProcessing) return;
 
         setSearch("");
 
@@ -97,168 +101,139 @@ const AdminUserFilter = ({ isProcessing = false }) => {
         emailVerified !== "";
 
     return (
-        <div className="bg-white border border-slate-200 rounded-lg p-4 mb-6">
-
-            <div className="flex flex-col xl:flex-row gap-4 items-stretch xl:items-center">
-
+        <div className="bg-theatre-surface border border-theatre-border rounded-xl shadow-sm p-5 sm:p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-[1.5fr_1fr_1fr_1fr_auto] gap-5 items-end">
                 {/* Pretraživanje korisnika */}
-                <TextField
-                    size="small"
-                    fullWidth
-                    label="Pretraži korisnike"
-                    placeholder="Korisničko ime ili e-mail"
-                    value={search}
-                    disabled={isProcessing}
-                    onChange={(e) => setSearch(e.target.value)}
-                    slotProps={{
-                        input: {
-                            startAdornment: (
-                                <InputAdornment position="start">
-                                    <FaSearch className="text-slate-500" />
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
-                    sx={{ flex: 1.5 }}
-                />
+                <div className="sm:col-span-2 2xl:col-span-1">
+                    <label
+                        htmlFor="user-search"
+                        className={labelStyle}
+                    >
+                        Pretraži korisnike
+                    </label>
+
+                    <div className="relative">
+                        <FaSearch
+                            size={15}
+                            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                        />
+
+                        <input
+                            id="user-search"
+                            type="search"
+                            placeholder="Korisničko ime ili e-mail"
+                            value={search}
+                            disabled={isProcessing}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className={`${inputStyle} pl-11 pr-4`}
+                        />
+                    </div>
+                </div>
 
                 {/* Status korisničkog računa */}
-                <FormControl
-                    fullWidth
-                    size="small"
-                    disabled={isProcessing}
-                    sx={{ flex: 1 }}
-                >
-
-                    <InputLabel id="user-status-filter">
-                        Status računa
-                    </InputLabel>
-
-                    <Select
-                        labelId="user-status-filter"
-                        label="Status računa"
-                        value={blocked}
-                        onChange={(e) =>
-                            handleFilterChange(
-                                "blocked",
-                                e.target.value
-                            )
-                        }
+                <div>
+                    <label
+                        htmlFor="user-status-filter"
+                        className={labelStyle}
                     >
+                        Status računa
+                    </label>
 
-                        <MenuItem value="">
+                    <select
+                        id="user-status-filter"
+                        value={blocked}
+                        disabled={isProcessing}
+                        onChange={(e) =>
+                            handleFilterChange("blocked", e.target.value)
+                        }
+                        className={selectStyle}
+                    >
+                        <option value="" className={optionStyle}>
                             Svi statusi
-                        </MenuItem>
-
-                        <MenuItem value="false">
+                        </option>
+                        <option value="false" className={optionStyle}>
                             Aktivan
-                        </MenuItem>
-
-                        <MenuItem value="true">
+                        </option>
+                        <option value="true" className={optionStyle}>
                             Blokiran
-                        </MenuItem>
-
-                    </Select>
-
-                </FormControl>
+                        </option>
+                    </select>
+                </div>
 
                 {/* Korisnička uloga */}
-                <FormControl
-                    fullWidth
-                    size="small"
-                    disabled={isProcessing}
-                    sx={{ flex: 1 }}
-                >
-
-                    <InputLabel id="user-role-filter">
-                        Korisnička uloga
-                    </InputLabel>
-
-                    <Select
-                        labelId="user-role-filter"
-                        label="Korisnička uloga"
-                        value={role}
-                        onChange={(e) =>
-                            handleFilterChange(
-                                "role",
-                                e.target.value
-                            )
-                        }
+                <div>
+                    <label
+                        htmlFor="user-role-filter"
+                        className={labelStyle}
                     >
+                        Korisnička uloga
+                    </label>
 
-                        <MenuItem value="">
+                    <select
+                        id="user-role-filter"
+                        value={role}
+                        disabled={isProcessing}
+                        onChange={(e) =>
+                            handleFilterChange("role", e.target.value)
+                        }
+                        className={selectStyle}
+                    >
+                        <option value="" className={optionStyle}>
                             Sve uloge
-                        </MenuItem>
-
-                        <MenuItem value="ROLE_USER">
+                        </option>
+                        <option value="ROLE_USER" className={optionStyle}>
                             Korisnik
-                        </MenuItem>
-
-                        <MenuItem value="ROLE_ADMIN">
+                        </option>
+                        <option value="ROLE_ADMIN" className={optionStyle}>
                             Administrator
-                        </MenuItem>
-
-                    </Select>
-
-                </FormControl>
+                        </option>
+                    </select>
+                </div>
 
                 {/* Verifikacija e-mail adrese */}
-                <FormControl
-                    fullWidth
-                    size="small"
-                    disabled={isProcessing}
-                    sx={{ flex: 1 }}
-                >
-
-                    <InputLabel id="user-verification-filter">
+                <div>
+                    <label
+                        htmlFor="user-verification-filter"
+                        className={labelStyle}
+                    >
                         Verifikacija
-                    </InputLabel>
+                    </label>
 
-                    <Select
-                        labelId="user-verification-filter"
-                        label="Verifikacija"
+                    <select
+                        id="user-verification-filter"
                         value={emailVerified}
+                        disabled={isProcessing}
                         onChange={(e) =>
                             handleFilterChange(
                                 "emailVerified",
                                 e.target.value
                             )
                         }
+                        className={selectStyle}
                     >
-
-                        <MenuItem value="">
+                        <option value="" className={optionStyle}>
                             Svi korisnici
-                        </MenuItem>
-
-                        <MenuItem value="true">
+                        </option>
+                        <option value="true" className={optionStyle}>
                             Verificiran
-                        </MenuItem>
-
-                        <MenuItem value="false">
+                        </option>
+                        <option value="false" className={optionStyle}>
                             Nije verificiran
-                        </MenuItem>
-
-                    </Select>
-
-                </FormControl>
+                        </option>
+                    </select>
+                </div>
 
                 {/* Poništavanje filtera */}
-                <Button
-                    variant="outlined"
-                    startIcon={<FaUndo size={13} />}
+                <button
+                    type="button"
                     onClick={handleResetFilters}
                     disabled={!hasFilters || isProcessing}
-                    sx={{
-                        whiteSpace: "nowrap",
-                        minHeight: 40,
-                        textTransform: "none",
-                    }}
+                    className="flex items-center justify-center gap-2 h-11 px-5 rounded-lg border border-slate-600 text-slate-200 text-sm font-semibold whitespace-nowrap hover:bg-theatre-hover hover:border-slate-500 hover:text-white transition-colors duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
+                    <FaUndo size={13} />
                     Poništi filtere
-                </Button>
-
+                </button>
             </div>
-
         </div>
     );
 };

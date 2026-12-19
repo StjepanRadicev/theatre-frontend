@@ -928,8 +928,11 @@ export const updateShowFromDashboard =
             console.error(error);
             toast.error(
                 error?.response?.data?.message ||
-                "Greška prilikom ažuriranja predstave."
+                "Greška prilikom ažuriranja predstave.",
+                { duration: 15000 }
             );
+
+            
         } finally {
             setLoader(false);
         }

@@ -1,5 +1,3 @@
-
-import React from "react";
 import {
     ResponsiveContainer,
     BarChart,
@@ -7,107 +5,90 @@ import {
     XAxis,
     YAxis,
     CartesianGrid,
-    Tooltip
+    Tooltip,
 } from "recharts";
 
+const monthNames = [
+    "Sij", "Velj", "Ožu", "Tra",
+    "Svi", "Lip", "Srp", "Kol",
+    "Ruj", "Lis", "Stu", "Pro",
+];
+
 const MonthlySoldTicketsChart = ({ monthlySoldTickets = [] }) => {
-
-    const monthNames = [
-        "Sij", "Velj", "Ožu", "Tra",
-        "Svi", "Lip", "Srp", "Kol",
-        "Ruj", "Lis", "Stu", "Pro"
-    ];
-
     const chartData = monthlySoldTickets.map((item) => ({
         month: `${monthNames[item.month - 1]} ${item.year}`,
-        tickets: Number(item.soldTickets)
+        tickets: Number(item.soldTickets),
     }));
 
     return (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mt-6">
-
+        <div className="bg-theatre-surface border border-theatre-border rounded-xl shadow-sm p-5 sm:p-6">
             <div className="mb-6">
-                <h2 className="text-lg font-semibold text-slate-800">
+                <h2 className="text-lg font-semibold text-theatre-text">
                     Mjesečna prodaja ulaznica
                 </h2>
-
-                <p className="text-sm text-slate-500 mt-1">
+                <p className="text-sm text-theatre-muted mt-1">
                     Broj prodanih ulaznica po mjesecima
                 </p>
             </div>
 
             {chartData.length === 0 ? (
-                <p className="text-center text-slate-500 py-10">
+                <p className="text-center text-theatre-muted py-10">
                     Nema podataka o prodanim ulaznicama.
                 </p>
             ) : (
-                <div className="w-full h-80">
+                <div className="w-full h-80 min-w-0">
                     <ResponsiveContainer width="100%" height="100%">
-                        <BarChart
-                            data={chartData}
-                            margin={{
-                                top: 10,
-                                right: 15,
-                                left: 0,
-                                bottom: 5
-                            }}
-                        >
-
+                        <BarChart data={chartData} margin={{ top: 10, right: 15, left: 0, bottom: 5 }}>
                             <CartesianGrid
                                 strokeDasharray="3 3"
                                 vertical={false}
-                                stroke="#e2e8f0"
+                                stroke="#334155"
                             />
-
                             <XAxis
                                 dataKey="month"
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{
-                                    fill: "#64748b",
-                                    fontSize: 12
-                                }}
+                                tick={{ fill: "#94a3b8", fontSize: 12 }}
                                 tickMargin={12}
                             />
-
                             <YAxis
                                 allowDecimals={false}
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{
-                                    fill: "#64748b",
-                                    fontSize: 12
-                                }}
+                                tick={{ fill: "#94a3b8", fontSize: 12 }}
                                 tickMargin={8}
                                 width={45}
                             />
-
                             <Tooltip
                                 formatter={(value) => [
                                     Number(value).toLocaleString("hr-HR"),
-                                    "Prodane ulaznice"
+                                    "Prodane ulaznice",
                                 ]}
                                 contentStyle={{
+                                    backgroundColor: "#0f172a",
                                     borderRadius: "10px",
-                                    border: "1px solid #e2e8f0",
-                                    boxShadow: "0 4px 12px rgba(0,0,0,0.08)"
+                                    border: "1px solid #475569",
+                                    boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
+                                    fontSize: "13px",
                                 }}
-                                cursor={{ fill: "#f1f5f9" }}
+                                labelStyle={{
+                                    color: "#f8fafc",
+                                    fontWeight: 600,
+                                    marginBottom: "5px",
+                                }}
+                                itemStyle={{ color: "#c084fc" }}
+                                cursor={{ fill: "rgba(148,163,184,0.08)" }}
                             />
-
                             <Bar
                                 dataKey="tickets"
-                                fill="#14b8a6"
+                                fill="#a855f7"
                                 radius={[6, 6, 0, 0]}
                                 maxBarSize={60}
-                                minPointSize={2}
                             />
-
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
             )}
-
         </div>
     );
 };

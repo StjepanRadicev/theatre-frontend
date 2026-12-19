@@ -1,56 +1,49 @@
-
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { DataGrid } from "@mui/x-data-grid";
+import { hrHR } from "@mui/x-data-grid/locales";
 import { useDispatch, useSelector } from "react-redux";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { FaBoxOpen, FaUser } from "react-icons/fa";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { FaUsers } from "react-icons/fa";
 
 import Loader from "../../shared/Loader";
+import ErrorMessage from "../../shared/ErrorMessage";
 import { adminUserTableColumn } from "../../helper/tableColumn";
 import {
     useDashboardUserFilter,
     buildUserQueryParams,
 } from "../../../hooks/useUserFilter";
-import DeleteUserDialog from "./DeleteUserDialog";
 import {
     deleteAdminUser,
     dashboardUsersAction,
     updateAdminUserRole,
     updateAdminUserBlockedStatus,
 } from "../../../store/actions";
+import DeleteUserDialog from "./DeleteUserDialog";
 import UpdateUserForm from "./UpdateUserForm";
 import BlockUserDialog from "./BlockUserDialog";
-import ErrorMessage from "../../shared/ErrorMessage";
 import AdminUserFilter from "./AdminUserFilter";
 
- 
 const AdminUsers = () => {
-    const { user } = useSelector((state) => state.auth);
-    
-    
+    const dispatch = useDispatch();
+    const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const currentAdminUsername = useSelector(
-    (state) => state.auth.user?.username
-);
+        (state) => state.auth.user?.username
+    );
 
-    const { users, pagination } = useSelector((state) => state.users);
+    const { users, pagination } = useSelector(
+        (state) => state.users
+    );
+
     const { isLoading, errorMessage } = useSelector(
         (state) => state.errors
     );
 
-    const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const pathname = useLocation().pathname;
-
-    
-
-    const dispatch = useDispatch();
-    const [isDeleting, setIsDeleting] = useState(false);
-
+    const [selectedUser, setSelectedUser] = useState(null);
 
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-    const [selectedUser, setSelectedUser] = useState(null);
-    useDashboardUserFilter();
+    const [isDeleting, setIsDeleting] = useState(false);
 
     const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
     const [isUpdating, setIsUpdating] = useState(false);
@@ -60,13 +53,17 @@ const AdminUsers = () => {
 
     const isProcessing = isDeleting || isUpdating || isBlocking;
 
-    const currentPage = Math.max(
-        0,
-        Number(searchParams.get("page") || 1) - 1
-    );
+    useDashboardUserFilter();
 
+    const requestedPage = Number(searchParams.get("page"));
+
+    const currentPage =
+        Number.isSafeInteger(requestedPage) && requestedPage > 0
+            ? requestedPage - 1
+            : 0;
+
+    // Osvježavanje korisnika uz zadržavanje filtera
     const refreshUsers = async () => {
-
         await dispatch(
             dashboardUsersAction(
                 buildUserQueryParams(searchParams)
@@ -74,9 +71,8 @@ const AdminUsers = () => {
         );
     };
 
-       
-
-    const tableRecords = users?.map((user) => ({
+    // Priprema podataka za tablicu
+    const tableRecords = (users || []).map((user) => ({
         id: user.userId,
         userName: user.userName,
         email: user.email,
@@ -85,24 +81,33 @@ const AdminUsers = () => {
         blocked: user.blocked,
         createdAt: user.createdAt,
         protectedAccount: user.protectedAccount,
-    })) || [];
+    }));
 
+    // Paginacija
     const handlePaginationChange = (paginationModel) => {
-        const page = paginationModel.page + 1;
+        if (paginationModel.page === currentPage || isProcessing) {
+            return;
+        }
 
         const params = new URLSearchParams(searchParams);
-        params.set("page", page.toString());
+        params.set("page", String(paginationModel.page + 1));
 
-        navigate(`${pathname}?${params.toString()}`);
+        setSearchParams(params);
     };
 
-
+    // Pregled kupnji korisnika
     const handleViewOrders = (userId, userName) => {
+        const queryString = searchParams.toString();
+
         navigate(`/admin/users/${userId}/orders`, {
-            state: { userName },
+            state: {
+                userName,
+                returnSearch: queryString ? `?${queryString}` : "",
+            },
         });
     };
 
+    // Ažuriranje korisnika
     const handleUpdateUser = (user) => {
         if (user.protectedAccount || isProcessing) return;
 
@@ -110,6 +115,7 @@ const AdminUsers = () => {
         setUpdateDialogOpen(true);
     };
 
+    // Blokiranje i deblokiranje korisnika
     const handleBlockUser = (user) => {
         if (user.protectedAccount || isProcessing) return;
 
@@ -117,8 +123,8 @@ const AdminUsers = () => {
         setBlockDialogOpen(true);
     };
 
+    // Provjera mogućnosti brisanja korisnika
     const canDeleteUser = (user) => {
-
         if (!user || isProcessing) return false;
 
         const isRegularUser =
@@ -135,16 +141,16 @@ const AdminUsers = () => {
         );
     };
 
-   const handleDeleteUser = (user) => {
-
+    // Otvaranje potvrde brisanja
+    const handleDeleteUser = (user) => {
         if (!canDeleteUser(user)) return;
 
         setSelectedUser(user);
         setDeleteDialogOpen(true);
     };
-    
-   const handleConfirmDelete = async () => {
 
+    // Potvrda brisanja korisnika
+    const handleConfirmDelete = async () => {
         if (!canDeleteUser(selectedUser)) return;
 
         setIsDeleting(true);
@@ -160,15 +166,18 @@ const AdminUsers = () => {
 
                 await refreshUsers();
             }
-
         } finally {
             setIsDeleting(false);
         }
     };
 
-    
+    // Potvrda promjene korisničke uloge
     const handleConfirmUpdate = async (role) => {
-        if (!selectedUser || selectedUser.protectedAccount || isProcessing) {
+        if (
+            !selectedUser ||
+            selectedUser.protectedAccount ||
+            isProcessing
+        ) {
             return;
         }
 
@@ -185,14 +194,18 @@ const AdminUsers = () => {
 
                 await refreshUsers();
             }
-
         } finally {
             setIsUpdating(false);
         }
     };
 
+    // Potvrda blokiranja ili deblokiranja
     const handleConfirmBlock = async () => {
-        if (!selectedUser || selectedUser.protectedAccount || isProcessing) {
+        if (
+            !selectedUser ||
+            selectedUser.protectedAccount ||
+            isProcessing
+        ) {
             return;
         }
 
@@ -212,104 +225,180 @@ const AdminUsers = () => {
 
                 await refreshUsers();
             }
-
         } finally {
             setIsBlocking(false);
         }
     };
 
+    return (
+        <div className="space-y-8 pb-8">
+            {/* Zaglavlje */}
+            <div className="flex flex-wrap items-center justify-between gap-5">
+                <div className="border-l-4 border-theatre-primary pl-4">
+                    <h1 className="text-3xl font-bold text-theatre-text">
+                        Korisnici
+                    </h1>
+                    <p className="text-sm text-theatre-muted mt-2">
+                        Pregled i upravljanje korisničkim računima.
+                    </p>
+                </div>
 
- 
+                {!isLoading && !errorMessage && (
+                    <div className="flex items-center gap-3 bg-blue-500/10 border border-blue-500/20 rounded-xl px-5 py-3">
+                        <FaUsers
+                            size={21}
+                            className="text-blue-400"
+                        />
+                        <span className="text-sm font-medium text-blue-400">
+                            Broj korisnika:
+                            <span className="font-bold ml-2">
+                                {pagination?.totalElements ?? 0}
+                            </span>
+                        </span>
+                    </div>
+                )}
+            </div>
 
+            {/* Filteri */}
+            <AdminUserFilter isProcessing={isProcessing} />
 
-  if (errorMessage && !isLoading) {
-    return <ErrorMessage message={errorMessage} />;
-}
-
-
-   return (
-        <div>
-
-            <h1 className="text-slate-800 text-3xl text-center font-bold pt-6 pb-6 uppercase">
-                Upravljanje korisnicima
-            </h1>
-
-            <AdminUserFilter
-                isProcessing={isProcessing}
-            />
-
+            {/* Prikaz sadržaja */}
             {isLoading ? (
-
-                <Loader />
-
+                <Loader text="Učitavanje korisnika..." />
             ) : errorMessage ? (
-
                 <ErrorMessage message={errorMessage} />
+            ) : tableRecords.length === 0 ? (
+                <div className="flex flex-col items-center justify-center bg-theatre-surface border border-theatre-border rounded-xl py-20 px-5 text-center">
+                    <FaUsers
+                        size={55}
+                        className="text-slate-500 mb-5"
+                    />
+                    <h2 className="text-xl font-semibold text-theatre-text">
+                        Nema pronađenih korisnika
+                    </h2>
+                    <p className="text-sm text-theatre-muted mt-2">
+                        Pokušajte promijeniti kriterije pretraživanja.
+                    </p>
 
-            ) : (
-                <>
-                    {tableRecords.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center text-gray-600 py-10">
-                            <FaUser size={50} className="mb-3" />
-                            <h2 className="text-2xl font-semibold">
-                                Nema pronađenih korisnika
-                            </h2>
-                        </div>
-                    ) : (
-                        <div className="max-w-full">
-                            <DataGrid
-                                className="w-full"
-                                rows={tableRecords}
-                                columns={adminUserTableColumn(
-                                            handleViewOrders,
-                                            handleUpdateUser,
-                                            handleBlockUser,
-                                            handleDeleteUser,
-                                            currentAdminUsername,
-                                            isProcessing
-                                        )}
-                                sx={{
-                                    border: "1px solid #e2e8f0",
-
-                                    "& .MuiDataGrid-columnHeaderTitle": {
-                                        fontWeight: 600,
-                                        color: "#000",
-                                    },
-                                }}
-                                rowHeight={52}
-                                columnHeaderHeight={52}
-                                loading={isLoading}
-                                paginationMode="server"
-                                rowCount={pagination?.totalElements ?? 0}
-                                paginationModel={{
-                                    page: currentPage,
-                                    pageSize: pagination?.pageSize || 10,
-                                }}
-                                onPaginationModelChange={handlePaginationChange}
-                                disableRowSelectionOnClick
-                                disableColumnResize
-                                pageSizeOptions={[10]}
-                                pagination
-                                localeText={{
-                                    noRowsLabel: "Nema korisnika",
-                                    noResultsOverlayLabel: "Nema rezultata",
-                                    MuiTablePagination: {
-                                        labelRowsPerPage: "Redaka po stranici:",
-                                        labelDisplayedRows: ({ from, to, count }) =>
-                                            `${from}–${to} od ${count}`,
-                                    },
-                                }}
-                                slotProps={{
-                                    pagination: {
-                                        showFirstButton: true,
-                                        showLastButton: true,
-                                    },
-                                }}
-                            />
-                        </div>
+                    {currentPage > 0 && (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                handlePaginationChange({ page: 0 })
+                            }
+                            className="mt-5 text-sm font-medium text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+                        >
+                            Povratak na prvu stranicu
+                        </button>
                     )}
-                </>
+                </div>
+            ) : (
+                <div className="bg-theatre-surface border border-theatre-border rounded-xl shadow-sm overflow-hidden">
+                    <div className="w-full overflow-x-auto">
+                        <DataGrid
+                            className="w-full"
+                            rows={tableRecords}
+                            columns={adminUserTableColumn(
+                                handleViewOrders,
+                                handleUpdateUser,
+                                handleBlockUser,
+                                handleDeleteUser,
+                                currentAdminUsername,
+                                isProcessing
+                            )}
+                            rowHeight={60}
+                            columnHeaderHeight={56}
+                            paginationMode="server"
+                            rowCount={pagination?.totalElements ?? 0}
+                            paginationModel={{
+                                page: currentPage,
+                                pageSize: pagination?.pageSize || 10,
+                            }}
+                            onPaginationModelChange={
+                                handlePaginationChange
+                            }
+                            disableRowSelectionOnClick
+                            disableColumnResize
+                            disableColumnMenu
+                            pageSizeOptions={[pagination?.pageSize || 10]}
+                            pagination
+                            autoHeight
+                            localeText={{
+                                ...hrHR.components.MuiDataGrid
+                                    .defaultProps.localeText,
+                                noRowsLabel: "Nema korisnika.",
+                                noResultsOverlayLabel: "Nema rezultata.",
+                            }}
+                            slotProps={{
+                                pagination: {
+                                    showFirstButton: true,
+                                    showLastButton: true,
+                                },
+                            }}
+                            sx={{
+                                backgroundColor: "#1e293b",
+                                color: "#cbd5e1",
+                                border: "none",
+                                borderRadius: "12px",
+
+                                "& .MuiDataGrid-columnHeaders": {
+                                    backgroundColor: "#0f172a",
+                                    borderBottom: "1px solid #334155",
+                                },
+                                "& .MuiDataGrid-columnHeader": {
+                                    backgroundColor: "#0f172a",
+                                    color: "#f8fafc",
+                                },
+                                "& .MuiDataGrid-columnHeaderTitle": {
+                                    fontWeight: 600,
+                                    fontSize: "14px",
+                                    color: "#f8fafc",
+                                },
+                                "& .MuiDataGrid-columnSeparator": {
+                                    color: "#334155",
+                                },
+                                "& .MuiDataGrid-cell": {
+                                    borderColor: "#334155",
+                                    fontSize: "14px",
+                                },
+                                "& .MuiDataGrid-row": {
+                                    backgroundColor: "#1e293b",
+                                    transition: "background-color 0.2s ease",
+                                },
+                                "& .MuiDataGrid-row:hover": {
+                                    backgroundColor: "#334155",
+                                },
+                                "& .MuiDataGrid-footerContainer": {
+                                    backgroundColor: "#0f172a",
+                                    borderTop: "1px solid #334155",
+                                },
+                                "& .MuiTablePagination-root": {
+                                    color: "#cbd5e1",
+                                },
+                                "& .MuiTablePagination-actions button": {
+                                    color: "#cbd5e1",
+                                },
+                                "& .MuiTablePagination-actions button:hover": {
+                                    backgroundColor: "#334155",
+                                },
+                                "& .MuiTablePagination-actions button.Mui-disabled": {
+                                    color: "#64748b",
+                                },
+                                "& .MuiDataGrid-overlay": {
+                                    backgroundColor: "#1e293b",
+                                    color: "#94a3b8",
+                                },
+                                "& .MuiDataGrid-cell:focus-visible": {
+                                    outline: "2px solid #3b82f6",
+                                    outlineOffset: "-2px",
+                                },
+                            }}
+                        />
+                    </div>
+                </div>
             )}
+
+            {/* Brisanje korisnika */}
             <DeleteUserDialog
                 open={deleteDialogOpen}
                 setOpen={setDeleteDialogOpen}
@@ -318,6 +407,7 @@ const AdminUsers = () => {
                 isDeleting={isDeleting}
             />
 
+            {/* Ažuriranje korisničke uloge */}
             <UpdateUserForm
                 open={updateDialogOpen}
                 setOpen={setUpdateDialogOpen}
@@ -326,6 +416,7 @@ const AdminUsers = () => {
                 isProcessing={isUpdating}
             />
 
+            {/* Blokiranje i deblokiranje korisnika */}
             <BlockUserDialog
                 open={blockDialogOpen}
                 setOpen={setBlockDialogOpen}

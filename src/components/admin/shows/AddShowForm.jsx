@@ -1,11 +1,9 @@
-
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch, useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
+import { FaSave } from "react-icons/fa";
 import toast from "react-hot-toast";
-
-import InputField from "../../shared/inputField";
 import Spinners from "../../shared/Spinners";
 import {
     addShowFromDashboard,
@@ -14,7 +12,6 @@ import {
 } from "../../../store/actions";
 
 const AddShowForm = ({ setOpen, show, update }) => {
-
     const dispatch = useDispatch();
     const [searchParams] = useSearchParams();
     const [loader, setLoader] = useState(false);
@@ -27,8 +24,11 @@ const AddShowForm = ({ setOpen, show, update }) => {
         register,
         handleSubmit,
         reset,
+        setValue,
+        getFieldState,
         formState: { errors },
     } = useForm({
+        mode: "onTouched",
         defaultValues: {
             showName: "",
             duration: "",
@@ -37,53 +37,102 @@ const AddShowForm = ({ setOpen, show, update }) => {
         },
     });
 
+    // Zajednički stilovi polja
+    const inputStyle = `
+        w-full rounded-lg border px-4 py-3
+        bg-theatre-bg text-slate-100
+        text-sm font-medium font-montserrat
+        placeholder:text-slate-400
+        outline-none transition-colors duration-200
+        focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20
+        [color-scheme:dark]
+    `;
+
+    const labelStyle =
+        "block text-sm font-semibold text-slate-200 mb-2";
+
+    const errorStyle =
+        "text-sm font-medium text-red-400 mt-1.5";
+
+    const fieldBorder = (field) =>
+        errors[field]
+            ? "border-red-500"
+            : "border-slate-600 hover:border-slate-500";
+
+    // Dohvaćanje kategorija
     useEffect(() => {
         dispatch(fetchCategories());
     }, [dispatch]);
 
+    // Početne vrijednosti obrasca
     useEffect(() => {
-    if (update && show) {
+        reset({
+            showName: update ? show?.showName || "" : "",
+            duration: update ? show?.duration ?? "" : "",
+            description: update ? show?.description || "" : "",
+            categoryId: "",
+        });
+    }, [update, show, reset]);
 
-        const selectedCategory = categories?.find(
+    // Postavljanje postojeće kategorije
+    useEffect(() => {
+        if (!update || !show || !categories?.length) return;
+        if (getFieldState("categoryId").isDirty) return;
+
+        const selectedCategory = categories.find(
             (category) => category.categoryName === show.categoryName
         );
 
-        reset({
-            showName: show.showName || "",
-            duration: show.duration || "",
-            description: show.description || "",
-            categoryId: selectedCategory?.categoryId ?? "",
-        });
+        if (selectedCategory) {
+            setValue(
+                "categoryId",
+                String(selectedCategory.categoryId),
+                { shouldValidate: true }
+            );
+        }
+    }, [update, show, categories, setValue, getFieldState]);
 
-    } else {
-        reset({
-            showName: "",
-            duration: "",
-            description: "",
-            categoryId: "",
-        });
-    }
-}, [update, show, categories, reset]);
-
+    // Spremanje predstave
     const saveShowHandler = (data) => {
+        if (loader) return;
+
+        const requestedPage = Number(searchParams.get("page"));
+
+        const currentPage =
+            Number.isSafeInteger(requestedPage) && requestedPage > 0
+                ? requestedPage - 1
+                : 0;
 
         const queryString = new URLSearchParams({
-            pageNumber: String(
-                Math.max(0, Number(searchParams.get("page") || 1) - 1)
-            ),
+            pageNumber: String(currentPage),
         }).toString();
+
+        const showData = {
+            ...data,
+            showName: data.showName.trim(),
+            description: data.description.trim(),
+        };
 
         if (!update) {
             dispatch(
                 addShowFromDashboard(
-                    data, toast, reset, setLoader, setOpen, queryString
+                    showData,
+                    toast,
+                    reset,
+                    setLoader,
+                    setOpen,
+                    queryString
                 )
             );
         } else {
             dispatch(
                 updateShowFromDashboard(
-                    { ...data, showId: show.id },
-                    toast, reset, setLoader, setOpen, queryString
+                    { ...showData, showId: show.id },
+                    toast,
+                    reset,
+                    setLoader,
+                    setOpen,
+                    queryString
                 )
             );
         }
@@ -92,92 +141,158 @@ const AddShowForm = ({ setOpen, show, update }) => {
     return (
         <form
             onSubmit={handleSubmit(saveShowHandler)}
-            className="flex flex-col gap-4"
+            className="space-y-6 py-6 font-montserrat"
+            noValidate
         >
-            <InputField
-                label="Naziv predstave"
-                id="showName"
-                type="text"
-                required
-                message="Naziv predstave je obavezan"
-                placeholder="Unesite naziv predstave"
-                register={register}
-                errors={errors}
-            />
-
-            <InputField
-                label="Trajanje (minute)"
-                id="duration"
-                type="number"
-                required
-                message="Trajanje je obavezno"
-                placeholder="Unesite trajanje"
-                register={register}
-                errors={errors}
-            />
-
+            {/* Naziv predstave */}
             <div>
-                <label className="block font-semibold text-sm text-slate-800 mb-1">
-                    Kategorija
+                <label htmlFor="showName" className={labelStyle}>
+                    Naziv predstave
                 </label>
-
-                <select
-                    {...register("categoryId", {
-                        required: "Odaberite kategoriju",
+                <input
+                    id="showName"
+                    type="text"
+                    placeholder="Unesite naziv predstave"
+                    className={`${inputStyle} ${fieldBorder("showName")}`}
+                    {...register("showName", {
+                        required: "Naziv predstave je obavezan.",
+                        validate: (value) =>
+                            value.trim().length > 0 ||
+                            "Unesite ispravan naziv predstave.",
                     })}
-                    className="w-full border border-slate-700 rounded-md px-2 py-2 bg-white"
-                >
-                    <option value="">Odaberite kategoriju</option>
-
-                   {categories?.map((category) => (
-                        <option
-                            key={category.categoryId}
-                            value={category.categoryId}
-                        >
-                            {category.categoryName}
-                        </option>
-                    ))}
-                </select>
-
-                {errors.categoryId && (
-                    <p className="text-sm font-semibold text-red-600">
-                        {errors.categoryId.message}
+                />
+                {errors.showName && (
+                    <p className={errorStyle}>
+                        {errors.showName.message}
                     </p>
                 )}
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {/* Trajanje */}
+                <div>
+                    <label htmlFor="duration" className={labelStyle}>
+                        Trajanje (minute)
+                    </label>
+                    <input
+                        id="duration"
+                        type="number"
+                        min={1}
+                        max={360}
+                        step={1}
+                        placeholder="Unesite trajanje"
+                        className={`${inputStyle} ${fieldBorder("duration")}`}
+                        {...register("duration", {
+                            required: "Trajanje je obavezno.",
+                            min: {
+                                value: 1,
+                                message: "Minimalno trajanje je 1 minuta.",
+                            },
+                            max: {
+                                value: 360,
+                                message: "Maksimalno trajanje je 360 minuta.",
+                            },
+                            validate: (value) =>
+                                /^\d+$/.test(value) ||
+                                "Trajanje mora biti cijeli broj.",
+                        })}
+                    />
+                    {errors.duration && (
+                        <p className={errorStyle}>
+                            {errors.duration.message}
+                        </p>
+                    )}
+                </div>
+
+                {/* Kategorija */}
+                <div>
+                    <label htmlFor="categoryId" className={labelStyle}>
+                        Kategorija
+                    </label>
+                    <select
+                        id="categoryId"
+                        className={`${inputStyle} ${fieldBorder("categoryId")} cursor-pointer`}
+                        {...register("categoryId", {
+                            required: "Odaberite kategoriju.",
+                        })}
+                    >
+                        <option value="">
+                            Odaberite kategoriju
+                        </option>
+
+                        {categories?.map((category) => (
+                            <option
+                                key={category.categoryId}
+                                value={category.categoryId}
+                                className="bg-theatre-surface text-slate-100"
+                            >
+                                {category.categoryName}
+                            </option>
+                        ))}
+                    </select>
+                    {errors.categoryId && (
+                        <p className={errorStyle}>
+                            {errors.categoryId.message}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* Opis predstave */}
             <div>
-                <label className="block font-semibold text-sm text-slate-800 mb-1">
+                <label htmlFor="description" className={labelStyle}>
                     Opis predstave
                 </label>
-
                 <textarea
-                    {...register("description", {
-                        required: "Opis predstave je obavezan",
-                    })}
-                    rows={4}
-                    className="w-full border border-slate-700 rounded-md px-2 py-2 outline-none"
+                    id="description"
+                    rows={8}
                     placeholder="Unesite opis predstave"
+                    className={`${inputStyle} ${fieldBorder("description")} min-h-[180px] resize-y leading-7`}
+                    {...register("description", {
+                        required: "Opis predstave je obavezan.",
+                        validate: (value) =>
+                            value.trim().length > 0 ||
+                            "Unesite ispravan opis predstave.",
+                    })}
                 />
-
                 {errors.description && (
-                    <p className="text-sm font-semibold text-red-600">
+                    <p className={errorStyle}>
                         {errors.description.message}
                     </p>
                 )}
             </div>
 
-            <button
-                type="submit"
-                disabled={loader}
-                className="bg-custom-blue hover:bg-blue-800 text-white font-semibold py-2 px-4 rounded-md disabled:opacity-50"
-            >
-                {loader
-                    ? "Spremanje..."
-                    : update
-                        ? "Ažuriraj predstavu"
-                        : "Dodaj predstavu"}
-            </button>
+            {/* Gumbi */}
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-6 border-t border-theatre-border">
+                <button
+                    type="button"
+                    disabled={loader}
+                    onClick={() => setOpen(false)}
+                    className="px-5 py-2.5 rounded-lg border border-slate-600 text-slate-200 text-sm font-semibold hover:bg-theatre-hover hover:text-white transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    Odustani
+                </button>
+
+                <button
+                    type="submit"
+                    disabled={loader}
+                    className="flex items-center justify-center gap-2 bg-theatre-primary hover:bg-blue-700 text-white text-sm font-semibold py-2.5 px-5 rounded-lg shadow-sm transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    {loader ? (
+                        <>
+                            <Spinners />
+                            Spremanje...
+                        </>
+                    ) : (
+                        <>
+                            <FaSave size={16} />
+                            {update
+                                ? "Ažuriraj predstavu"
+                                : "Dodaj predstavu"}
+                        </>
+                    )}
+                </button>
+            </div>
         </form>
     );
 };
